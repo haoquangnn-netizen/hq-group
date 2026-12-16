@@ -1,0 +1,21 @@
+HQ GROUP - BẢN CHO ĐIỆN THOẠI
+
+App chạy trên điện thoại như một ứng dụng riêng, cần đưa lên một trang web https (miễn phí) rồi cài về máy.
+
+CÁCH 1 - Netlify Drop (dễ nhất, không cần tài khoản để thử)
+1. Giải nén file zip này, được thư mục hq-group-phone.
+2. Vào https://app.netlify.com/drop trên máy tính.
+3. Kéo cả thư mục hq-group-phone thả vào ô trên trang.
+4. Netlify cho một địa chỉ dạng https://ten-ngau-nhien.netlify.app. Mở địa chỉ đó trên điện thoại.
+   (Đăng ký tài khoản miễn phí để địa chỉ không bị xóa sau ít giờ.)
+
+CÀI VỀ ĐIỆN THOẠI
+- Android (Chrome): mở địa chỉ, bấm nút "Cài ứng dụng" trên thanh trên, hoặc menu ⋮ > Cài đặt ứng dụng / Thêm vào màn hình chính.
+- iPhone (Safari): bấm nút Chia sẻ > Thêm vào Màn hình chính.
+
+KHI DÙNG
+- 1 khung: hiển thị dọc, vừa màn hình.
+- 2 hoặc 3 khung: ứng dụng tự chuyển toàn màn hình và xoay ngang (Android). Nếu máy không cho tự xoay (iPhone), sẽ hiện nhắc "Xoay ngang điện thoại", bạn xoay tay.
+- Nút ☰ ở góc phải mở cài đặt, ⛶ để toàn màn hình.
+
+Máy cần có mạng (giá lấy từ Binance, Kraken).
