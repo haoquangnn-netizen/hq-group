@@ -218,13 +218,6 @@ select{padding-right:4px}
 /* Logo TradingView trong biểu đồ: thu nhỏ và làm mờ hết mức (giữ liên kết ghi nguồn theo giấy phép) */
 a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingview.com"]{opacity:.12!important;transform:scale(.45);transform-origin:left bottom;transition:opacity .15s}
 .tv-lightweight-charts a[href*="tradingview.com"]:hover{opacity:.5!important}
-.dvbox{position:relative;flex:none;border-top:1px solid var(--border);overflow:hidden}
-.dlegend{position:absolute;inset:0;z-index:4;pointer-events:none;font-family:var(--mono);font-size:11px}
-.dlegend .dl{position:absolute;left:8px;display:flex;align-items:center;gap:6px;color:var(--muted);max-width:calc(100% - 90px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dlegend .dl i{width:8px;height:2px;border-radius:1px;flex:none;background:var(--c)}
-.dlegend .dl b{color:var(--c);font-weight:500}
-.dlegend .dl em{font-style:normal;color:var(--warn)}
-.dvsep{height:1px}
 
 /* ---- Điện thoại: tự căn theo màn hình, đa khung thì xoay ngang ---- */
 #rotHint{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-weight:600;box-shadow:var(--shadow)}
@@ -283,11 +276,7 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
     <button class="pill" type="button" data-pill="vp">VP</button>
     <button class="pill" type="button" data-pill="rsi">RSI</button>
     <button class="pill" type="button" data-pill="vol">Vol</button>
-    <span class="sep"></span>
-    <button class="pill" type="button" data-pill="dv-oi" title="Open Interest (Binance Futures)">OI</button>
-    <button class="pill" type="button" data-pill="dv-fr" title="Funding Rate (Binance Futures)">Funding</button>
-    <button class="pill" type="button" data-pill="dv-ls" title="Tỷ lệ Long/Short (Binance Futures)">L/S</button>
-    <button class="pill" type="button" data-pill="dv-cvd" title="CVD: chênh lệch mua và bán chủ động tích lũy">CVD</button>
+
   </div>
   <span class="grow"></span>
   <div class="seg" id="countSeg" role="group" aria-label="Số khung biểu đồ">
@@ -424,7 +413,6 @@ function defPanel(tf,ema,sonic,vp){
   return {tf:tf,vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
     sonic:{on:sonic,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
-    dv:{oi:false,fr:false,ls:false,cvd:false},
     vp:defVp(!!vp)};
 }
 var DEFAULTS={
@@ -725,7 +713,7 @@ function symLabel(sym){
   return sym;
 }
 function parseKline(k){
-  return {time:Math.floor(k[0]/1000)+TZ,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],tb:+k[9]};
+  return {time:Math.floor(k[0]/1000)+TZ,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]};
 }
 function makeDemo(p){
   var h=0; for(var i=0;i<p.sym.length;i++) h=(h*31+p.sym.charCodeAt(i))>>>0;
@@ -823,134 +811,6 @@ function fromXY(p,x,y){
 }
 
 
-/* ---------- Dữ liệu phái sinh Binance Futures (công khai, không cần khóa) ---------- */
-var DV_META={oi:{name:'Open Interest',c:'#4da3ff'},fr:{name:'Funding',c:'#26a69a'},ls:{name:'Long/Short',c:'#ffb74d'},cvd:{name:'CVD',c:'#ce93d8'}};
-var DV_KEYS=['oi','fr','ls','cvd'];
-var DV_BASE='https://fapi.binance.com';
-var DV_PERIOD={'1m':'5m','5m':'5m','15m':'15m','30m':'30m','1h':'1h','2h':'2h','4h':'4h','6h':'6h','12h':'12h','1d':'1d','1w':'1d'};
-function dvEnabled(p){ var c=p.cfg.dv||{}; return DV_KEYS.filter(function(k){return c[k];}); }
-function dvUrl(p,m){
-  var sy=encodeURIComponent(p.sym), per=DV_PERIOD[p.cfg.tf]||'1h';
-  if(m==='oi') return DV_BASE+'/futures/data/openInterestHist?symbol='+sy+'&period='+per+'&limit=500';
-  if(m==='ls') return DV_BASE+'/futures/data/globalLongShortAccountRatio?symbol='+sy+'&period='+per+'&limit=500';
-  return DV_BASE+'/fapi/v1/fundingRate?symbol='+sy+'&limit=1000';
-}
-function dvParse(m,rows){
-  var out=[];
-  (Array.isArray(rows)?rows:[]).forEach(function(r){
-    var ts=m==='fr'?r.fundingTime:r.timestamp;
-    var v=m==='oi'?+r.sumOpenInterestValue:m==='ls'?+r.longShortRatio:+r.fundingRate;
-    if(isFinite(ts)&&isFinite(v)) out.push({t:Math.floor(ts/1000)+TZ,v:v});
-  });
-  out.sort(function(a,b){return a.t-b.t;});
-  return out;
-}
-function dvErrText(p,e){
-  var st=e&&e.status;
-  if(st===451||st===403) return 'Binance Futures bị chặn ở khu vực hoặc mạng của bạn';
-  if(st===400) return 'Không có hợp đồng tương lai cho '+p.sym;
-  return 'Không tải được dữ liệu phái sinh';
-}
-function fetchDv(p,m,key){
-  p.dvBusy=p.dvBusy||{}; p.dvEr=p.dvEr||{};
-  if(p.dvBusy[m]) return;
-  p.dvBusy[m]=true;
-  getJson(dvUrl(p,m)).then(function(rows){
-    p.dvBusy[m]=false;
-    if(p.dvKey!==key) return;
-    p.dvRaw[m]=dvParse(m,rows); p.dvEr[m]=null; renderDv(p);
-  },function(e){
-    p.dvBusy[m]=false;
-    if(p.dvKey!==key) return;
-    p.dvEr[m]=dvErrText(p,e); renderDv(p);
-  });
-}
-function ensureDv(p){
-  var en=dvEnabled(p).filter(function(k){return k!=='cvd';});
-  if(!en.length||!p.sym||!p.data.length) return;
-  if(isKraken(p.sym)||p.demo){ p.dvEr={}; en.forEach(function(m){ p.dvEr[m]='chỉ có cho cặp Binance'; }); renderDv(p); return; }
-  var key=p.sym+'|'+p.cfg.tf;
-  if(p.dvKey!==key){ p.dvKey=key; p.dvRaw={}; p.dvEr={}; p.dvBusy={}; }
-  en.forEach(function(m){ if(!p.dvRaw[m]) fetchDv(p,m,key); });
-}
-function dvFmt(m,v){
-  if(v===null||v===undefined||!isFinite(v)) return '–';
-  if(m==='fr') return (v*100).toFixed(4)+'%';
-  if(m==='ls') return v.toFixed(3);
-  return vpFmtVol(v);
-}
-function dvValues(p,m){
-  var d=p.data, n=d.length, out=new Array(n), i;
-  for(i=0;i<n;i++) out[i]=null;
-  if(m==='cvd'){
-    var cum=0;
-    for(i=0;i<n;i++){
-      var tb=d[i].tb; if(!isFinite(tb)) return null;
-      cum+=2*tb-d[i].volume; out[i]=cum;
-    }
-    return out;
-  }
-  var raw=p.dvRaw[m]; if(!raw||!raw.length) return null;
-  var j=-1;
-  for(i=0;i<n;i++){
-    while(j+1<raw.length&&raw[j+1].t<=d[i].time) j++;
-    out[i]=j>=0?raw[j].v:null;
-  }
-  return out;
-}
-function renderDv(p){
-  var en=dvEnabled(p), k=en.length;
-  p.dvBox.hidden=!k;
-  DV_KEYS.forEach(function(m){ if(en.indexOf(m)<0) p.dvS[m].setData([]); });
-  p.dvVals={};
-  if(!k){ p.dlegend.innerHTML=''; return; }
-  var H=k*64+6;
-  p.dvBox.style.height=H+'px';
-  var n=p.data.length;
-  en.forEach(function(m,j){
-    var s=p.dvS[m];
-    s.priceScale().applyOptions({scaleMargins:{top:(j+0.24)/k,bottom:(k-j-0.94)/k}});
-    var vals=n?dvValues(p,m):null; p.dvVals[m]=vals;
-    if(!vals){ s.setData([]); return; }
-    var pts=[];
-    for(var i=0;i<n;i++){
-      var v=vals[i], t=p.data[i].time;
-      if(v===null) pts.push({time:t});
-      else if(m==='fr') pts.push({time:t,value:v*100,color:v>=0?'#26a69a':'#ef5350'});
-      else pts.push({time:t,value:v});
-    }
-    s.setData(pts);
-  });
-  try{
-    if(typeof p.main.timeScale().getVisibleLogicalRange==='function'){
-      var r=p.main.timeScale().getVisibleLogicalRange(); if(r) p.dv.timeScale().setVisibleLogicalRange(r);
-    }
-  }catch(e){}
-  updateDvLegend(p,null);
-}
-function updateDvLegend(p,time){
-  var en=dvEnabled(p), k=en.length;
-  if(!k){ p.dlegend.innerHTML=''; return; }
-  var H=k*64+6, band=H/k, n=p.data.length;
-  var i=(time!==null&&time!==undefined&&p.idx.has(time))?p.idx.get(time):n-1;
-  var h='';
-  en.forEach(function(m,j){
-    var meta=DV_META[m], vals=p.dvVals[m], txt;
-    if(vals&&n) txt='<b>'+dvFmt(m,vals[i])+'</b>';
-    else if(m==='cvd') txt='<em>cần dữ liệu mua/bán chủ động của Binance</em>';
-    else if(p.dvEr&&p.dvEr[m]) txt='<em>'+p.dvEr[m]+'</em>';
-    else txt='<em>đang tải…</em>';
-    h+='<div class="dl" style="--c:'+meta.c+';top:'+Math.round(j*band+3)+'px"><i></i>'+meta.name+' '+txt+'</div>';
-  });
-  p.dlegend.innerHTML=h;
-}
-setInterval(function(){
-  panels.forEach(function(q){
-    if(!q.dvKey||q.demo) return;
-    dvEnabled(q).forEach(function(m){ if(m!=='cvd') fetchDv(q,m,q.dvKey); });
-  });
-},60000);
-
 function createPanel(i){
   var cfg=state.panels[i];
   var el=document.createElement('section');
@@ -965,15 +825,14 @@ function createPanel(i){
     '</div>'+
     '<div class="mainbox"><div class="legend"></div><canvas class="ov"></canvas></div>'+
     '<div class="rsibox"><div class="rlegend"></div></div>'+
-    '<div class="dvbox" hidden><div class="dlegend"></div></div>'+
     '<div class="pop" hidden></div>';
   gridEl.appendChild(el);
 
   var p={i:i,cfg:cfg,el:el,data:[],idx:new Map(),byTime:new Map(),drawings:[],tmp:null,dragStart:null,
     dver:0,loadId:0,arrs:{ema:[]},rsiMap:new Map(),sym:'',iv:TFMAP[cfg.tf].sec,prec:2,dpr:1,sig:null,
-    dvRaw:{},dvKey:null,dvVals:{},dvEr:{},ws:null,retry:null,drawKey:'',clearArmed:false,clearTimer:null};
+    ws:null,retry:null,drawKey:'',clearArmed:false,clearTimer:null};
   p.symEl=$('.psym',el); p.tfEl=$('.tf',el); p.indBtn=$('.ind',el); p.vpBtn=$('.vpbtn',el); p.statEl=$('.stat',el);
-  p.mainBox=$('.mainbox',el); p.rsiBox=$('.rsibox',el); p.dvBox=$('.dvbox',el); p.dlegend=$('.dlegend',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
+  p.mainBox=$('.mainbox',el); p.rsiBox=$('.rsibox',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
   p.canvas=$('.ov',el); p.ctx=p.canvas.getContext('2d'); p.pop=$('.pop',el);
 
   /* biểu đồ giá */
@@ -1002,16 +861,8 @@ function createPanel(i){
   });
   p.canCross=typeof p.main.setCrosshairPosition==='function';
 
-  /* biểu đồ phái sinh (OI, Funding, Long/Short, CVD): mỗi chỉ số một dải riêng */
-  var dvo=chartOpts(true); dvo.crosshair.horzLine.visible=false; dvo.crosshair.horzLine.labelVisible=false;
-  p.dv=LightweightCharts.createChart(p.dvBox,dvo);
-  function dvLine(m){ return p.dv.addLineSeries({priceScaleId:m,color:DV_META[m].c,lineWidth:2,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false}); }
-  p.dvS={oi:dvLine('oi'),ls:dvLine('ls'),cvd:dvLine('cvd'),
-    fr:p.dv.addHistogramSeries({priceScaleId:'fr',color:DV_META.fr.c,lastValueVisible:false,priceLineVisible:false})};
-  p.dv.subscribeCrosshairMove(function(param){ updateDvLegend(p,param&&param.time?param.time:null); });
-
-  /* đồng bộ trục thời gian giữa giá, RSI và phái sinh */
-  var lock=false, linked=[p.main,p.rsi,p.dv];
+  /* đồng bộ trục thời gian giữa giá và RSI */
+  var lock=false, linked=[p.main,p.rsi];
   linked.forEach(function(a){
     a.timeScale().subscribeVisibleLogicalRangeChange(function(r){
       if(lock||!r) return; lock=true;
@@ -1055,10 +906,8 @@ function createPanel(i){
     }
     var q=p.rsiBox.getBoundingClientRect();
     if(q.width>0&&q.height>0) p.rsi.resize(Math.floor(q.width),Math.floor(q.height));
-    var w3=p.dvBox.getBoundingClientRect();
-    if(w3.width>0&&w3.height>0) p.dv.resize(Math.floor(w3.width),Math.floor(w3.height));
   });
-  ro.observe(p.mainBox); ro.observe(p.rsiBox); ro.observe(p.dvBox);
+  ro.observe(p.mainBox); ro.observe(p.rsiBox);
 
   /* con trỏ */
   p.mainBox.addEventListener('mouseenter',function(){hovered=i+':main';});
@@ -1217,7 +1066,6 @@ function applyStyle(p){
   ['hi','lo','mid','e2','e3'].forEach(function(k){p.sn[k].applyOptions({visible:!!c.sonic.on});});
   p.sn.e4.applyOptions({visible:!!(c.sonic.on&&c.sonic.ultraOn)});
   p.rsiBox.hidden=!c.rsi.on;
-  try{ renderDv(p); ensureDv(p); }catch(e){ if(window.console&&console.error) console.error('dv',e); }
 }
 
 /* ---------- Tính và vẽ chỉ báo ---------- */
@@ -1263,7 +1111,6 @@ function recalc(p,full){
     else if(arr[n-1]!==null) s.update({time:times[n-1],value:arr[n-1]});
   });
   p.dver++;
-  if(full){ try{ renderDv(p); }catch(e){} }
   if(p.bandPrim) p.bandPrim.ping();
   try{ ensureVpLtf(p); }catch(e){}
 }
@@ -1633,7 +1480,7 @@ function openWS(p){
   };
 }
 function onTick(p,k){
-  var bar={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,tb:+k.V};
+  var bar={time:Math.floor(k.t/1000)+TZ,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
   var d=p.data, last=d[d.length-1];
   if(last&&bar.time===last.time){ d[d.length-1]=bar; }
   else if(!last||bar.time>last.time){ d.push(bar); p.idx.set(bar.time,d.length-1); }
@@ -1641,7 +1488,6 @@ function onTick(p,k){
   p.byTime.set(bar.time,bar);
   p.vol.update(volPoint(p,bar));
   recalc(p,false);
-  if(p.cfg.dv&&p.cfg.dv.cvd&&Date.now()-(p.dvT||0)>4000){ p.dvT=Date.now(); try{ renderDv(p); }catch(e){} }
   p.candle.update(candlePt(p,bar,d.length-1));
   if(!(hovered&&hovered.indexOf(p.i+':')===0)){ updateLegend(p,null); updateRsiLegend(p,null); }
 }
@@ -1651,7 +1497,6 @@ function clearData(p){
   p.emaS.forEach(function(s){s.setData([]);});
   ['hi','lo','mid','e2','e3','e4'].forEach(function(k){p.sn[k].setData([]);});
   p.rsiS.setData([]);
-  p.dvRaw={}; p.dvKey=null; p.dvEr={}; try{ renderDv(p); }catch(e){}
   p.legend.innerHTML=''; p.rlegend.innerHTML='';
 }
 async function loadPanel(p){
@@ -1698,7 +1543,6 @@ async function loadPanel(p){
   p.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-130),to:n+10});
   loadDrawings(p);
   updateLegend(p,null); updateRsiLegend(p,null);
-  try{ ensureDv(p); }catch(e){}
   if(demo){ setStat(p,'Dữ liệu mẫu, không phải giá Binance','demo'); }
   else if(isKraken(p.sym)){ startKrakenPoll(p); }
   else { setStat(p,'Đang kết nối…'); openWS(p); }
@@ -2439,7 +2283,7 @@ function applyTheme(){
   document.documentElement.dataset.theme=state.theme;
   refreshCol();
   panels.forEach(function(p){
-    p.main.applyOptions(chartOpts(false)); p.rsi.applyOptions(chartOpts(true)); p.dv.applyOptions(chartOpts(true));
+    p.main.applyOptions(chartOpts(false)); p.rsi.applyOptions(chartOpts(true));
     p.candle.applyOptions({upColor:COL.up,downColor:COL.dn,wickUpColor:COL.up,wickDownColor:COL.dn});
     applyStyle(p); updateLegend(p,null);
     p.dver++;
@@ -2557,7 +2401,6 @@ setTool('cursor');
     var c=p.cfg;
     if(k==='sonic') return !!c.sonic.on;
     if(k==='ema') return c.ema.some(function(e){return e.on;});
-    if(k.indexOf('dv-')===0) return !!(c.dv&&c.dv[k.slice(3)]);
     if(k==='vp') return !!(c.vp&&c.vp.on);
     if(k==='rsi') return !!c.rsi.on;
     return !!c.vol;
@@ -2566,13 +2409,7 @@ setTool('cursor');
     b.addEventListener('click',function(){
       var p=activePanel||panels[0]; if(!p) return;
       var k=b.dataset.pill;
-      if(k.indexOf('dv-')===0){
-        var dm='dv.'+k.slice(3), dvv=!isOn(p,k);
-        syncToggle(p,dm,dvv);
-        if(state.syncInd) panels.forEach(function(q){ if(q!==p) syncToggle(q,dm,dvv); });
-        save();
-      }
-      else if(k==='vp'){ p.vpBtn.click(); }
+      if(k==='vp'){ p.vpBtn.click(); }
       else if(k==='ema'){
         var on=!isOn(p,'ema');
         for(var i=0;i<4;i++){ var c=chk(p,'ema.'+i+'.on'); if(c&&c.checked!==on) c.click(); }
