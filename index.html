@@ -422,7 +422,7 @@ var DEF_EMA=[
   {on:true,period:100,color:'#ff8a65'}
 ];
 function defPanel(tf,ema,sonic,vp){
-  return {tf:tf,vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff'},
+  return {tf:tf,vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
     sonic:{on:sonic,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
     vp:defVp(!!vp)};
@@ -868,6 +868,7 @@ function createPanel(i){
   p.rsi=LightweightCharts.createChart(p.rsiBox,chartOpts(true));
   p.rsiS=p.rsi.addLineSeries({color:SONIC_COL.rsi,lineWidth:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false,
     autoscaleInfoProvider:function(){return {priceRange:{minValue:0,maxValue:100}};}});
+  p.rsiMaS=p.rsi.addLineSeries({color:'#ffd54f',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   [30,50,70].forEach(function(v){
     p.rsiS.createPriceLine({price:v,color:hexA(COL.muted,0.6),lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:false});
   });
@@ -948,6 +949,7 @@ function buildPop(p){
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="countdown"> Đếm ngược đóng nến (trên đường giá)</label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="vol"> Volume</label><span class="sp"></span><label class="num">Tăng <input type="color" data-k="volUp"></label><label class="num">Giảm <input type="color" data-k="volDn"></label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="rsi.on"> RSI</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="rsi.period" min="2" max="200"></label><input type="color" data-k="rsi.color" aria-label="Màu RSI"></div>';
+  h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="rsi.ma"> Đường trung bình RSI (TB)</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="rsi.maLen" min="2" max="200"></label><input type="color" data-k="rsi.maColor" aria-label="Màu TB RSI"></div>';
   h+='<div class="sec">4 đường EMA</div>';
   for(var i=0;i<4;i++){
     h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="ema.'+i+'.on"> EMA '+(i+1)+'</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="ema.'+i+'.period" min="1" max="500"></label><input type="color" data-k="ema.'+i+'.color" aria-label="Màu EMA '+(i+1)+'"></div>';
@@ -964,6 +966,7 @@ function buildPop(p){
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="vp.on"> Bật Volume Profile</label></div>';
   h+='<div class="row"><label class="num">Phạm vi <select data-k="vp.mode"><option value="fixed">Cố định</option><option value="visible">Vùng đang xem</option></select></label><span class="sp"></span><label class="num">Số nến <input type="number" data-k="vp.len" min="10" max="5000"></label></div>';
   h+='<div class="row"><label class="num">Vị trí <select data-k="vp.place"><option value="right">Bên phải</option><option value="left">Bên trái</option></select></label><span class="sp"></span><label class="num">Số hàng <input type="number" data-k="vp.rows" min="10" max="150"></label></div>';
+  h+='<div class="row"><label class="num">Độ nhạy (0 = như bản gốc, tối đa 3) <input type="number" data-k="vp.sens" min="0" max="3" step="0.5"></label></div>';
   h+='<div class="row"><label class="num">Rộng % <input type="number" data-k="vp.width" min="0" max="250"></label><span class="sp"></span><label class="num">Cách lề px <input type="number" data-k="vp.offset" min="0" max="200"></label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="vp.vol"> Volume Profile</label><span class="sp"></span><input type="color" data-k="vp.cUp" aria-label="Màu volume mua"><input type="color" data-k="vp.cDn" aria-label="Màu volume bán"></div>';
   h+='<div class="row"><span class="mut">Vùng giá trị (Value Area)</span><span class="sp"></span><input type="color" data-k="vp.cVaUp" aria-label="Vùng giá trị, mua"><input type="color" data-k="vp.cVaDn" aria-label="Vùng giá trị, bán"></div>';
@@ -1068,6 +1071,7 @@ function applyStyle(p){
   p.vmaS.applyOptions({color:vcx.volMaCol,visible:!!(c.vol&&vcx.volMaOn)});
   if(p.data.length){ p.vol.setData(volData(p)); p.vsma=vsmaCalc(p); p.candle.setData(candleData(p)); }
   p.rsiS.applyOptions({color:c.rsi.color});
+  p.rsiMaS.applyOptions({color:c.rsi.maColor,visible:!!(c.rsi.on&&c.rsi.ma)});
   p.sn.hi.applyOptions({color:hexA(c.sonic.cDragon,0.5)});
   p.sn.lo.applyOptions({color:hexA(c.sonic.cDragon,0.5)});
   p.sn.mid.applyOptions({color:c.sonic.cDragon});
@@ -1091,6 +1095,16 @@ function seriesPoints(times,arr,ws){
   }
   return o;
 }
+function smaNull(arr,len){
+  var out=new Array(arr.length).fill(null), q=[], s=0;
+  for(var i=0;i<arr.length;i++){
+    if(arr[i]===null) continue;
+    q.push(arr[i]); s+=arr[i];
+    if(q.length>len) s-=q.shift();
+    if(q.length===len) out[i]=s/len;
+  }
+  return out;
+}
 function volPoint(p,b){
   return {time:b.time,value:b.volume,color:b.close>=b.open?hexA(p.cfg.volUp,0.45):hexA(p.cfg.volDn,0.45)};
 }
@@ -1112,6 +1126,8 @@ function recalc(p,full){
   jobs.push([p.sn.hi,p.arrs.hi],[p.sn.lo,p.arrs.lo],[p.sn.mid,p.arrs.mid],[p.sn.e2,p.arrs.e2],[p.sn.e3,p.arrs.e3],[p.sn.e4,p.arrs.e4]);
   p.arrs.rsi=c.rsi.on?rsiCalc(close,c.rsi.period):null;
   jobs.push([p.rsiS,p.arrs.rsi]);
+  p.arrs.rsiMa=(c.rsi.on&&c.rsi.ma&&p.arrs.rsi)?smaNull(p.arrs.rsi,Math.max(2,+c.rsi.maLen||14)):null;
+  jobs.push([p.rsiMaS,p.arrs.rsiMa]);
   p.vsma=vsmaCalc(p);
   jobs.push([p.vmaS,vpc(p).volMaOn?p.vsma:null]);
   p.rsiMap=new Map();
@@ -1119,7 +1135,7 @@ function recalc(p,full){
   jobs.forEach(function(j){
     var s=j[0], arr=j[1];
     if(!arr){ if(full) s.setData([]); return; }
-    if(full) s.setData(seriesPoints(times,arr,s===p.rsiS));
+    if(full) s.setData(seriesPoints(times,arr,s===p.rsiS||s===p.rsiMaS));
     else if(arr[n-1]!==null) s.update({time:times[n-1],value:arr[n-1]});
   });
   p.dver++;
@@ -1131,7 +1147,7 @@ function recalc(p,full){
    Ý tưởng và thuật toán theo chỉ báo "Volume Profile and Indicator by DGT" của dgtrd.
    Đây là bản viết lại độc lập bằng JavaScript, không dùng mã gốc. */
 function defVp(on){
-  return {on:on,mode:'fixed',len:360,rows:100,width:25,offset:6,place:'right',
+  return {on:on,mode:'fixed',len:360,rows:100,sens:1,width:25,offset:6,place:'right',
     vol:true,sent:true,sd:true,sdTh:15,gaps:true,nodeDet:7,poc:'dev',pocW:2,va:68,vah:true,val:true,method:'bar',
     stats:true,statsPos:'tr',statsSize:10,levels:true,ltf:true,
     cUp:'#5d606b',cDn:'#d1d4dc',cVaUp:'#2962ff',cVaDn:'#fbc02d',cBull:'#26a69a',cBear:'#ef5350',
@@ -1205,19 +1221,20 @@ function vpCompute(p){
   } else i0=n-1-vpLen(p,vc);
   var lb=d[n-1], L=p.vpL;
   var lver=(vc.mode==='fixed'&&vc.ltf&&L&&L.ready&&L.key===vpLKey(p,vc))?L.ver:0;
-  var key=[p.sym,p.cfg.tf,vc.mode,i0,n,lb.high,lb.low,lb.close,lb.volume,vc.rows,vc.method,vc.va,vc.poc,lver,vc.gaps?vc.nodeDet:-1].join('|');
+  var key=[p.sym,p.cfg.tf,vc.mode,i0,n,lb.high,lb.low,lb.close,lb.volume,vc.rows,vc.sens,vc.method,vc.va,vc.poc,lver,vc.gaps?vc.nodeDet:-1].join('|');
   if(p.vpCache&&p.vpCache.key===key) return p.vpCache;
   var i, pL=Infinity, pH=-Infinity;
   for(i=i0;i<=i1;i++){ if(d[i].low<pL) pL=d[i].low; if(d[i].high>pH) pH=d[i].high; }
-  var rows=Math.max(2,Math.floor(vc.rows)), step=(pH-pL)/rows;
+  var rows=Math.max(2,Math.floor(vc.rows*(1+0.25*Math.max(0,+vc.sens||0)))), step=(pH-pL)/rows;
   if(!(step>0)) return null;
   var S=vpSources(p,i0,i1,vc), tick=Math.pow(10,-(p.prec||2));
   var vt=[],vb=[],vd=[],k;
   for(k=0;k<rows;k++){ vt.push(0); vb.push(0); vd.push(0); }
-  var dev=[], a, na=S.h.length;
+  var dev=[], a, na=S.h.length, sk=Math.max(0,+vc.sens||0), rawTotal=0;
   function argmax(){ var m=0; for(var z=1;z<rows;z++) if(vt[z]>vt[m]) m=z; return m; }
   for(a=0;a<na;a++){
-    var lH=S.h[a], lL=S.l[a], lV=S.v[a], lR=Math.max(lH-lL,tick);
+    rawTotal+=S.v[a];
+    var lH=S.h[a], lL=S.l[a], lV=S.v[a]*(1+sk*0.6*a/Math.max(na-1,1)), lR=Math.max(lH-lL,tick);
     var sS=Math.max(Math.floor((lL-pL)/step),0), eS=Math.min(Math.floor((lH-pL)/step),rows-1);
     for(var pi=sS;pi<=eS;pi++){
       var pl=pL+pi*step, por;
@@ -1229,10 +1246,10 @@ function vpCompute(p){
     }
     if(vc.poc==='dev'&&(a===na-1||S.par[a+1]!==S.par[a])) dev.push({i:S.par[a],price:pL+(argmax()+0.5)*step});
   }
-  var maxVt=Math.max.apply(null,vt), maxVd=0, total=0;
-  for(k=0;k<rows;k++){ vd[k]=Math.abs(2*vb[k]-vt[k]); if(vd[k]>maxVd) maxVd=vd[k]; total+=vt[k]; }
+  var maxVt=Math.max.apply(null,vt), maxVd=0, wt=0;
+  for(k=0;k<rows;k++){ vd[k]=Math.abs(2*vb[k]-vt[k]); if(vd[k]>maxVd) maxVd=vd[k]; wt+=vt[k]; }
   maxVt=Math.max(maxVt,1e-10);
-  var poc=argmax(), target=Math.max(total,1e-10)*(vc.va/100), va=vt[poc], laP=poc, lbP=poc, it=0;
+  var poc=argmax(), target=Math.max(wt,1e-10)*(vc.va/100), va=vt[poc], laP=poc, lbP=poc, it=0;
   while(va<target&&it<rows*2){
     it++;
     if(lbP===0&&laP===rows-1) break;
@@ -1254,7 +1271,7 @@ function vpCompute(p){
     }
   }
   p.vpCache={key:key,i0:i0,i1:i1,pL:pL,pH:pH,step:step,rows:rows,vt:vt,vb:vb,vd:vd,maxVt:maxVt,maxVd:maxVd,
-    poc:poc,laP:laP,lbP:lbP,gaps:gaps,dev:dev,total:total,nb:i1-i0+1,avg:total/(i1-i0+1),tf:S.tf,
+    poc:poc,laP:laP,lbP:lbP,gaps:gaps,dev:dev,total:rawTotal,nb:i1-i0+1,avg:rawTotal/(i1-i0+1),tf:S.tf,
     vah:pL+(laP+1)*step,pocP:pL+(poc+0.5)*step,val:pL+lbP*step};
   return p.vpCache;
 }
@@ -1430,7 +1447,8 @@ function updateRsiLegend(p,time){
   var d=p.data; if(!d.length) return;
   var i=(time!==null&&p.idx.has(time))?p.idx.get(time):d.length-1;
   var v=p.arrs.rsi[i];
-  p.rlegend.innerHTML='RSI '+p.cfg.rsi.period+' <b style="color:'+p.cfg.rsi.color+'">'+(v===null||v===undefined?'–':v.toFixed(2))+'</b>';
+  p.rlegend.innerHTML='RSI '+p.cfg.rsi.period+' <b style="color:'+p.cfg.rsi.color+'">'+(v===null||v===undefined?'–':v.toFixed(2))+'</b>'+
+    ((p.cfg.rsi.ma&&p.arrs.rsiMa)?'  TB '+p.cfg.rsi.maLen+' <b style="color:'+p.cfg.rsi.maColor+'">'+(p.arrs.rsiMa[i]===null||p.arrs.rsiMa[i]===undefined?'–':p.arrs.rsiMa[i].toFixed(2))+'</b>':'');
 }
 function setStat(p,text,cls){p.statEl.textContent=text;p.statEl.className='stat'+(cls?' '+cls:'');}
 
@@ -1508,7 +1526,7 @@ function clearData(p){
   p.candle.setData([]); p.vol.setData([]); p.vmaS.setData([]); p.vpCache=null; p.vpL=null;
   p.emaS.forEach(function(s){s.setData([]);});
   ['hi','lo','mid','e2','e3','e4'].forEach(function(k){p.sn[k].setData([]);});
-  p.rsiS.setData([]);
+  p.rsiS.setData([]); p.rsiMaS.setData([]);
   p.legend.innerHTML=''; p.rlegend.innerHTML='';
 }
 async function loadPanel(p){
