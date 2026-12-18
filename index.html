@@ -332,6 +332,7 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
   <label class="chkline"><input type="checkbox" id="syncColor"> Đồng bộ màu chỉ báo</label>
   <label class="chkline"><input type="checkbox" id="syncInd"> Đồng bộ bật/tắt chỉ báo</label>
   <label class="chkline"><input type="checkbox" id="syncDraw"> Đồng bộ nét vẽ</label>
+  <label class="chkline"><input type="checkbox" id="fitDraw"> Co giãn thang giá theo nét vẽ</label>
   <label class="chkline"><input type="checkbox" id="showParams"> Hiện thông số chỉ báo</label>
   <span class="grow"></span>
   <div class="popwrap">
@@ -456,7 +457,7 @@ function defPanel(tf,ema,sonic,vp){
     vp:defVp(!!vp)};
 }
 var DEFAULTS={
-  symbol:'BTCUSDT',layout:'cols',count:3,sync:true,syncColors:true,syncInd:true,syncDraw:true,magnet:false,stay:false,lockDraw:false,hideDraw:false,hideTools:false,showParams:true,uiHidden:false,
+  symbol:'BTCUSDT',layout:'cols',count:3,sync:true,syncColors:true,syncInd:true,syncDraw:true,magnet:false,stay:false,fitDraw:false,lockDraw:false,hideDraw:false,hideTools:false,showParams:true,uiHidden:false,
   theme:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark',
   fibCfg:null,
   panels:[defPanel('1d',true,false,true),defPanel('4h',false,true),defPanel('1h',true,false)]
@@ -877,7 +878,7 @@ function createPanel(i){
 
   /* biểu đồ giá */
   p.main=LightweightCharts.createChart(p.mainBox,chartOpts(false));
-  p.candle=p.main.addCandlestickSeries({upColor:COL.up,downColor:COL.dn,borderVisible:false,wickUpColor:COL.up,wickDownColor:COL.dn});
+  p.candle=p.main.addCandlestickSeries({upColor:COL.up,downColor:COL.dn,borderVisible:false,wickUpColor:COL.up,wickDownColor:COL.dn,autoscaleInfoProvider:function(orig){ return fitProvider(p,orig); }});
   p.vol=p.main.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
   p.vol.priceScale().applyOptions({scaleMargins:{top:0.8,bottom:0}});
   p.vmaS=p.main.addLineSeries({priceScaleId:'',color:'#2962ff',lineWidth:1,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false});
@@ -994,7 +995,7 @@ function buildPop(p){
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="vp.on"> Bật Volume Profile</label></div>';
   h+='<div class="row"><label class="num">Phạm vi <select data-k="vp.mode"><option value="fixed">Cố định</option><option value="visible">Vùng đang xem</option></select></label><span class="sp"></span><label class="num">Số nến <input type="number" data-k="vp.len" min="10" max="5000"></label></div>';
   h+='<div class="row"><label class="num">Vị trí <select data-k="vp.place"><option value="right">Bên phải</option><option value="left">Bên trái</option></select></label><span class="sp"></span><label class="num">Số hàng <input type="number" data-k="vp.rows" min="10" max="150"></label></div>';
-  h+='<div class="row"><label class="num">Độ nhạy (0 = như bản gốc, tối đa 3) <input type="number" data-k="vp.sens" min="0" max="3" step="0.5"></label></div>';
+  h+='<div class="row"><label class="num">Độ nhạy (0 = như bản gốc, tối đa 5) <input type="number" data-k="vp.sens" min="0" max="5" step="0.5"></label></div>';
   h+='<div class="row"><label class="num">Rộng % <input type="number" data-k="vp.width" min="0" max="250"></label><span class="sp"></span><label class="num">Cách lề px <input type="number" data-k="vp.offset" min="0" max="200"></label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="vp.vol"> Volume Profile</label><span class="sp"></span><input type="color" data-k="vp.cUp" aria-label="Màu volume mua"><input type="color" data-k="vp.cDn" aria-label="Màu volume bán"></div>';
   h+='<div class="row"><span class="mut">Vùng giá trị (Value Area)</span><span class="sp"></span><input type="color" data-k="vp.cVaUp" aria-label="Vùng giá trị, mua"><input type="color" data-k="vp.cVaDn" aria-label="Vùng giá trị, bán"></div>';
@@ -1175,7 +1176,7 @@ function recalc(p,full){
    Ý tưởng và thuật toán theo chỉ báo "Volume Profile and Indicator by DGT" của dgtrd.
    Đây là bản viết lại độc lập bằng JavaScript, không dùng mã gốc. */
 function defVp(on){
-  return {on:on,mode:'fixed',len:360,rows:100,sens:1,width:25,offset:6,place:'right',
+  return {on:on,mode:'fixed',len:360,rows:100,sens:2,width:25,offset:6,place:'right',
     vol:true,sent:true,sd:true,sdTh:15,gaps:true,nodeDet:7,poc:'dev',pocW:2,va:68,vah:true,val:true,method:'bar',
     stats:true,statsPos:'tr',statsSize:10,levels:true,ltf:true,
     cUp:'#5d606b',cDn:'#d1d4dc',cVaUp:'#2962ff',cVaDn:'#fbc02d',cBull:'#26a69a',cBear:'#ef5350',
@@ -1253,7 +1254,7 @@ function vpCompute(p){
   if(p.vpCache&&p.vpCache.key===key) return p.vpCache;
   var i, pL=Infinity, pH=-Infinity;
   for(i=i0;i<=i1;i++){ if(d[i].low<pL) pL=d[i].low; if(d[i].high>pH) pH=d[i].high; }
-  var rows=Math.max(2,Math.floor(vc.rows*(1+0.25*Math.max(0,+vc.sens||0)))), step=(pH-pL)/rows;
+  var rows=Math.max(2,Math.floor(vc.rows*(1+0.5*Math.max(0,+vc.sens||0)))), step=(pH-pL)/rows;
   if(!(step>0)) return null;
   var S=vpSources(p,i0,i1,vc), tick=Math.pow(10,-(p.prec||2));
   var vt=[],vb=[],vd=[],k;
@@ -1262,7 +1263,7 @@ function vpCompute(p){
   function argmax(){ var m=0; for(var z=1;z<rows;z++) if(vt[z]>vt[m]) m=z; return m; }
   for(a=0;a<na;a++){
     rawTotal+=S.v[a];
-    var lH=S.h[a], lL=S.l[a], lV=S.v[a]*(1+sk*0.6*a/Math.max(na-1,1)), lR=Math.max(lH-lL,tick);
+    var lH=S.h[a], lL=S.l[a], lV=S.v[a]*Math.exp(sk*1.1*a/Math.max(na-1,1)), lR=Math.max(lH-lL,tick);
     var sS=Math.max(Math.floor((lL-pL)/step),0), eS=Math.min(Math.floor((lH-pL)/step),rows-1);
     for(var pi=sS;pi<=eS;pi++){
       var pl=pL+pi*step, por;
@@ -2023,7 +2024,39 @@ function drawHandles(p,ctx,d,plotW){
   pts.forEach(function(q){ ctx.beginPath(); ctx.rect(q[0]-4,q[1]-4,8,8); ctx.fill(); ctx.stroke(); });
   ctx.restore();
 }
+/* Thang giá tự mở rộng để Fibo/đường/hộp luôn nằm trên vùng nến, không bị lún xuống dải Volume cố định ở đáy */
+function drawExtent(p){
+  if(!state.fitDraw||state.hideDraw) return null;
+  var list=p.tmp?p.drawings.concat([p.tmp]):p.drawings, lo=Infinity, hi=-Infinity, vr=null;
+  try{ vr=p.main.timeScale().getVisibleLogicalRange(); }catch(e){}
+  function add(v){ if(isFinite(v)){ if(v<lo) lo=v; if(v>hi) hi=v; } }
+  list.forEach(function(d){
+    if(!d||!d.p1||d===redoTarget) return;
+    if(d.type==='hline'){ add(d.p1.p); return; }
+    if(!d.p2) return;
+    var fc=state.fibCfg, a=timeToLogical(p,d.p1.t), b=timeToLogical(p,d.p2.t);
+    if(vr&&a!==null&&b!==null&&!(fc.extend&&(d.type==='fib'||d.type==='fibext'))){
+      if(Math.max(a,b)<vr.from||Math.min(a,b)>vr.to) return;
+    }
+    if(d.type==='fib'){ var dp=d.p1.p-d.p2.p; add(d.p1.p); add(d.p2.p); fc.ret.forEach(function(q){ if(q.on) add(d.p2.p+dp*q.v); }); }
+    else if(d.type==='fibext'){ if(!d.p3) return; var mv=d.p2.p-d.p1.p; add(d.p1.p); add(d.p2.p); add(d.p3.p); fc.ext.forEach(function(q){ if(q.on) add(d.p3.p+mv*q.v); }); }
+    else if(d.type==='rect'){ add(d.p1.p); add(d.p2.p); }
+  });
+  return lo<=hi?{lo:lo,hi:hi}:null;
+}
+function fitProvider(p,orig){
+  var r=orig(); if(!r||!r.priceRange) return r;
+  var e=drawExtent(p); if(!e) return r;
+  return {priceRange:{minValue:Math.min(r.priceRange.minValue,e.lo),maxValue:Math.max(r.priceRange.maxValue,e.hi)},margins:r.margins};
+}
+function fitCheck(p){
+  var e=drawExtent(p), sig=e?e.lo+'|'+e.hi:'';
+  if(sig===p.fitSig) return;
+  p.fitSig=sig;
+  setTimeout(function(){ try{ p.candle.applyOptions({autoscaleInfoProvider:function(o){ return fitProvider(p,o); }}); }catch(e){} },0);
+}
 function paintDrawings(p,ctx,plotW,plotH){
+  try{ fitCheck(p); }catch(e){}
   try{ paintVP(p,ctx,plotW,plotH); }catch(e){ if(window.console&&console.error) console.error('vp',e); }
   var list=state.hideDraw?[]:(p.tmp?p.drawings.concat([p.tmp]):p.drawings);
   list.forEach(function(d){ if(d!==redoTarget) drawOne(p,ctx,d,plotW); });
@@ -2810,6 +2843,8 @@ showParamsEl.addEventListener('change',function(){
   state.showParams=showParamsEl.checked; save();
   panels.forEach(function(q){ updateLegend(q,null); updateRsiLegend(q,null); });
 });
+var fitEl=$('#fitDraw'); fitEl.checked=!!state.fitDraw;
+fitEl.addEventListener('change',function(){ state.fitDraw=fitEl.checked; save(); panels.forEach(function(q){ q.fitSig=null; alRepaint(); }); });
 var syncDrawEl=$('#syncDraw'); syncDrawEl.checked=!!state.syncDraw;
 syncDrawEl.addEventListener('change',function(){
   var on=syncDrawEl.checked;
