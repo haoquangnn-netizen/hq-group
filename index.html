@@ -260,6 +260,29 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
 .toolsShow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .stage.notools .vtools{display:none}
 .stage.notools .grid{padding-left:28px}
+
+#bellPop.pop{width:560px}
+.altabs .btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.altblw{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.altbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.altbl th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--border)}
+.altbl td{padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.altbl tr.done td{opacity:.55}
+.altbl .nw{display:flex;gap:4px}
+.lnk{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
+.ctxm{position:fixed;z-index:95;min-width:220px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);padding:4px;display:flex;flex-direction:column}
+.ctxm button{background:none;border:0;color:var(--fg);text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer;font:inherit}
+.ctxm button:hover,.ctxm button:focus-visible{background:var(--ctl);outline:none}
+#bellBtn{position:relative}
+.bdg{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:10px;line-height:16px;text-align:center;padding:0 4px;font-weight:700}
+.vb .plus{position:absolute;right:3px;bottom:2px;font-style:normal;font-size:11px;font-weight:700;color:var(--accent)}
+.vb{position:relative}
+#toasts{position:fixed;top:12px;right:12px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 24px))}
+.toast{background:var(--panel);border:1px solid var(--accent);color:var(--fg);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;font-weight:500;line-height:1.35}
+.alrow{align-items:center;gap:6px}
+.alrow.done{opacity:.55}
+.alrow .btn{height:24px;min-width:24px;padding:0 6px}
+#bellPop input[type=number]{background:var(--ctl);color:var(--fg);border:1px solid var(--border);border-radius:8px;height:28px;padding:0 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (display-mode:standalone){body{padding-top:env(safe-area-inset-top)}}
 </style>
@@ -299,6 +322,8 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
     <button class="btn" type="button" data-layout="hero" title="Một khung lớn, các khung còn lại nhỏ">1 lớn</button>
     <button class="btn" type="button" data-layout="rows" title="Xếp chồng lên nhau">Hàng</button>
   </div>
+  <button class="btn" id="bellBtn" type="button" title="Chuông cảnh báo giá" aria-label="Chuông cảnh báo giá">🔔<span class="bdg" id="bellBdg" hidden>0</span></button>
+  <div class="pop wide" id="bellPop" hidden></div>
   <button class="btn" id="moreBtn" type="button" aria-expanded="false" title="Thêm cài đặt">⚙</button>
   <button class="btn" id="installBtn" type="button" hidden>Cài ứng dụng</button>
 </header>
@@ -330,6 +355,7 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
 </div>
 
 <div id="rotHint" hidden><span>Xoay ngang điện thoại để xem đa khung</span><button type="button" id="rotX" aria-label="Đóng">✕</button></div>
+<div id="toasts" aria-live="polite"></div>
 <div id="uiBackdrop"></div>
 <div class="floatbar" id="floatBar">
   <button class="btn" id="uiOpen" type="button" title="Mở cài đặt (đa khung, bố cục, chỉ báo...)" aria-label="Mở cài đặt">☰</button>
@@ -343,12 +369,14 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
     <button class="vb" type="button" data-tool="cursor" title="Con trỏ" aria-label="Con trỏ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg></button>
     <button class="vb" type="button" data-tool="trend" title="Đường xu hướng" aria-label="Đường xu hướng"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg></button>
     <button class="vb" type="button" data-tool="hline" title="Đường ngang" aria-label="Đường ngang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h7M14 12h7"/><circle cx="12" cy="12" r="2"/></svg></button>
+    <button class="vb" type="button" data-tool="alert" title="Đặt cảnh báo giá (bấm vào mức giá)" aria-label="Đặt cảnh báo giá"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></button>
     <button class="vb" type="button" data-tool="fib" title="Fibonacci thoái lui" aria-label="Fibonacci thoái lui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/><circle cx="6" cy="5" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></button>
     <button class="vb" type="button" data-tool="fibext" title="Fibonacci mở rộng" aria-label="Fibonacci mở rộng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M7 17l5-8 5 3"/></svg></button>
     <button class="vb" type="button" data-tool="rect" title="Hộp (vùng chữ nhật)" aria-label="Hộp (vùng chữ nhật)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
     <span class="vsep"></span>
     <button class="vb" type="button" id="undo" title="Hoàn tác nét vẽ cuối" aria-label="Hoàn tác nét vẽ cuối"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-4"/></svg></button>
     <button class="vb" type="button" id="redoSel" disabled title="Vẽ lại nét đã chọn" aria-label="Vẽ lại nét đã chọn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>
+    <button class="vb" type="button" id="alertSel" disabled title="Đặt cảnh báo tại các mức của nét đã chọn (Fibo, đường ngang, hộp)" aria-label="Đặt cảnh báo từ nét đã chọn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><i class="plus">+</i></button>
     <button class="vb" type="button" id="delSel" disabled title="Xóa nét đã chọn" aria-label="Xóa nét đã chọn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <span class="vsep"></span>
     <button class="vb" type="button" id="magBtn" aria-pressed="false" title="Nam châm: bắt dính vào giá mở, cao, thấp, đóng" aria-label="Nam châm: bắt dính vào giá mở, cao, thấp, đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8a6 6 0 0012 0V4"/><path d="M6 8h4M14 8h4"/></svg></button>
@@ -1056,7 +1084,7 @@ function placePop(pop,anchor){
 }
 function closePops(){
   panels.forEach(function(q){q.pop.hidden=true;});
-  $('#fibPop').hidden=true; $('#mktPop').hidden=true;
+  $('#fibPop').hidden=true; $('#mktPop').hidden=true; $('#bellPop').hidden=true;
 }
 
 function ultraColor(p){
@@ -1518,6 +1546,7 @@ function onTick(p,k){
   p.byTime.set(bar.time,bar);
   p.vol.update(volPoint(p,bar));
   recalc(p,false);
+  try{ alCheck(p,bar.close); }catch(e){}
   p.candle.update(candlePt(p,bar,d.length-1));
   if(!(hovered&&hovered.indexOf(p.i+':')===0)){ updateLegend(p,null); updateRsiLegend(p,null); }
 }
@@ -1742,7 +1771,165 @@ function guide(ctx,pts){
    biểu đồ (primitive) nên không bị trễ một nhịp khi zoom. Nếu bản thư viện không hỗ trợ thì
    tự quay về cách vẽ bằng lớp canvas phủ lên. */
 var selDraw=null, selPanel=null, redoTarget=null, redoPanel=null;
-function updateDelBtn(){ var b=$('#delSel'); if(b) b.disabled=!selDraw; var r=$('#redoSel'); if(r) r.disabled=!selDraw; }
+/* ---------- Chuông cảnh báo giá (chạy ngay trên trình duyệt, chỉ kêu khi ứng dụng đang mở) ---------- */
+var AL={list:[],sound:true}, AL_KEY='dakhung.alerts', audioCtx=null;
+function alLoad(){
+  try{
+    var o=JSON.parse(localStorage.getItem(AL_KEY)||'null');
+    if(o&&Array.isArray(o.list)){
+      AL.list=o.list.filter(function(a){return a&&a.id&&a.sym&&isFinite(+a.price)&&(a.side==='above'||a.side==='below');});
+      AL.sound=o.sound!==false;
+    }
+  }catch(e){}
+}
+function alSave(){ try{ localStorage.setItem(AL_KEY,JSON.stringify(AL)); }catch(e){} }
+function alRepaint(){ panels.forEach(function(q){ q.dver++; if(q.prim) q.prim.ping(); }); }
+function alBadge(){
+  var n=AL.list.filter(function(a){return a.on&&!a.hit;}).length, b=$('#bellBdg');
+  if(!b) return; b.textContent=n; b.hidden=!n;
+}
+function alPanel(sym){ for(var i=0;i<panels.length;i++){ if(panels[i].sym===sym&&panels[i].data.length) return panels[i]; } return null; }
+function alFmt(a){ var q=alPanel(a.sym); return q?fmtP(q,a.price):String(a.price); }
+function alToast(msg){
+  var box=$('#toasts'); if(!box) return;
+  var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  t.addEventListener('click',function(){ t.remove(); });
+  box.appendChild(t); setTimeout(function(){ if(t.parentNode) t.remove(); },12000);
+  while(box.children.length>5) box.firstChild.remove();
+}
+function alUnlock(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    audioCtx=audioCtx||new AC(); if(audioCtx.state==='suspended') audioCtx.resume();
+  }catch(e){}
+}
+function alBeep(){
+  if(!AL.sound) return;
+  try{
+    alUnlock(); if(!audioCtx) return;
+    [880,1175,880].forEach(function(fr,i){
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain(), t0=audioCtx.currentTime+i*0.22;
+      o.type='sine'; o.frequency.value=fr;
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.25,t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.2);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0+0.22);
+    });
+  }catch(e){}
+}
+function alFire(a){
+  var msg='🔔 '+a.sym+(a.side==='above'?' đã lên tới ':' đã xuống tới ')+alFmt(a);
+  alToast(msg); alBeep();
+  try{ if('Notification' in window&&Notification.permission==='granted') new Notification('HQ Group',{body:msg}); }catch(e){}
+  try{ var t0=document.title; document.title=msg; setTimeout(function(){ document.title=t0; },6000); }catch(e){}
+}
+/* Trả về 'ok' khi đặt được; các mã khác là lý do bỏ qua */
+function alAdd(sym,price){
+  price=+price; if(!sym||!isFinite(price)||price<=0) return 'bad';
+  var q=alPanel(sym); if(!q) return 'noprice';
+  var cur=q.data[q.data.length-1].close;
+  if(Math.abs(price-cur)<=cur*1e-9) return 'same';
+  var dup=AL.list.some(function(a){return a.sym===sym&&!a.hit&&Math.abs(a.price-price)<=cur*1e-7;});
+  if(dup) return 'dup';
+  AL.list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),sym:sym,price:price,side:price>cur?'above':'below',on:true,hit:0,at:Date.now()});
+  alSave(); alRepaint(); alBadge();
+  return 'ok';
+}
+function alCheck(p,price){
+  if(!AL.list.length||!isFinite(price)) return;
+  var fired=[];
+  AL.list.forEach(function(a){
+    if(a.hit||!a.on||a.sym!==p.sym) return;
+    if((a.side==='above'&&price>=a.price)||(a.side==='below'&&price<=a.price)){ a.hit=Date.now(); fired.push(a); }
+  });
+  if(fired.length){ alSave(); alRepaint(); alBadge(); fired.forEach(alFire); alRefreshPop(); }
+}
+function drawAlertLines(p,ctx,plotW){
+  AL.list.forEach(function(a){
+    if(a.hit||!a.on||a.sym!==p.sym) return;
+    var y=toY(p,a.price); if(y===null||y<0) return;
+    ctx.save(); ctx.strokeStyle='#ffb300'; ctx.lineWidth=1; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(0,Math.round(y)+0.5); ctx.lineTo(plotW,Math.round(y)+0.5); ctx.stroke(); ctx.restore();
+    label(ctx,'🔔 '+fmtP(p,a.price),plotW-6,y,'#ffb300','right');
+  });
+}
+var AL_MSG={dup:'Đã có cảnh báo ở mức này.',same:'Mức giá trùng với giá hiện tại.',bad:'Mức giá không hợp lệ.',noprice:'Chưa có giá của cặp này trên màn hình.'};
+function alFromSelected(){
+  var d=selDraw, p=selPanel||activePanel;
+  if(!d||!p){ alToast('Hãy chọn một nét vẽ (Fibo, đường ngang hoặc hộp) trước.'); return; }
+  var pr=[], dp, mv;
+  if(d.type==='hline') pr=[d.p1.p];
+  else if(d.type==='fib'){ dp=d.p1.p-d.p2.p; state.fibCfg.ret.forEach(function(q){ if(q.on) pr.push(d.p2.p+dp*q.v); }); }
+  else if(d.type==='fibext'&&d.p3){ mv=d.p2.p-d.p1.p; state.fibCfg.ext.forEach(function(q){ if(q.on) pr.push(d.p3.p+mv*q.v); }); }
+  else if(d.type==='rect') pr=[d.p1.p,d.p2.p];
+  else { alToast('Nét này không có mức giá để đặt cảnh báo.'); return; }
+  var ok=0, skip=0;
+  pr.forEach(function(x){ if(alAdd(p.sym,x)==='ok') ok++; else skip++; });
+  alToast(ok?('Đã đặt '+ok+' cảnh báo cho '+p.sym+(skip?' ('+skip+' mức bỏ qua do trùng hoặc bằng giá hiện tại)':'')+'.'):'Không đặt được cảnh báo nào (trùng hoặc bằng giá hiện tại).');
+  alRefreshPop();
+}
+var alFilter='all';
+function alOpenPanel(anchor){
+  var pop=$('#bellPop'); closePops(); pop.hidden=false; renderBell(); placePop(pop,anchor||$('#bellBtn'));
+}
+function renderBell(){
+  var pop=$('#bellPop'), p=activePanel||panels[0];
+  var cur=(p&&p.data.length)?p.data[p.data.length-1].close:null;
+  var nAct=AL.list.filter(function(a){return !a.hit;}).length, nDone=AL.list.length-nAct;
+  var h='<div class="sec">Bảng cảnh báo giá</div>';
+  h+='<div class="row"><span class="mut">'+(p?p.sym:'')+(cur!==null?' đang ở '+fmtP(p,cur):'')+' · chuột phải trên biểu đồ để đặt nhanh</span></div>';
+  h+='<div class="row"><input id="alPrice" type="number" step="any" min="0" placeholder="Nhập mức giá" aria-label="Mức giá cảnh báo" style="flex:1;min-width:0"><button class="btn" id="alAdd" type="button">Thêm</button><button class="btn" id="alFib" type="button"'+(selDraw?'':' disabled')+' title="Đặt cảnh báo từ nét đang chọn">Từ nét chọn</button></div>';
+  h+='<div class="row altabs">'+[['all','Tất cả ('+AL.list.length+')'],['act','Đang chạy ('+nAct+')'],['done','Đã báo ('+nDone+')']].map(function(x){return '<button class="btn'+(alFilter===x[0]?' on':'')+'" type="button" data-flt="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+  var list=AL.list.filter(function(a){ return alFilter==='all'||(alFilter==='act'?!a.hit:!!a.hit); }).sort(function(a,b){ return a.sym<b.sym?-1:a.sym>b.sym?1:b.price-a.price; });
+  if(!list.length) h+='<div class="row"><span class="mut">Chưa có cảnh báo nào.</span></div>';
+  else{
+    h+='<div class="altblw"><table class="altbl"><thead><tr><th>Bật</th><th>Cặp</th><th>Điều kiện</th><th>Giá</th><th>Cách giá</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
+    list.forEach(function(a){
+      var q=alPanel(a.sym), c=q?q.data[q.data.length-1].close:null;
+      var dist=c?((a.price-c)/c*100):null;
+      var st=a.hit?'Đã báo '+new Date(a.hit).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):(a.on?'Đang chờ':'Tạm dừng');
+      h+='<tr class="'+(a.hit?'done':'')+'"><td><input type="checkbox" data-on="'+a.id+'"'+(a.on&&!a.hit?' checked':'')+(a.hit?' disabled':'')+' aria-label="Bật cảnh báo"></td>'+
+         '<td><button class="lnk" type="button" data-go="'+a.sym+'" title="Mở '+a.sym+'">'+a.sym+'</button></td>'+
+         '<td>'+(a.side==='above'?'▲ Cắt lên':'▼ Cắt xuống')+'</td><td>'+alFmt(a)+'</td>'+
+         '<td>'+(dist===null?'–':(dist>0?'+':'')+dist.toFixed(2)+'%')+'</td><td>'+st+'</td>'+
+         '<td class="nw">'+(a.hit?'<button class="btn" type="button" data-re="'+a.id+'" title="Đặt lại" aria-label="Đặt lại">↺</button>':'')+'<button class="btn" type="button" data-del="'+a.id+'" title="Xóa" aria-label="Xóa">✕</button></td></tr>';
+    });
+    h+='</tbody></table></div>';
+  }
+  var perm=('Notification' in window)?Notification.permission:'none';
+  h+='<div class="row"><label class="chkline"><input type="checkbox" id="alSnd"'+(AL.sound?' checked':'')+'> Phát âm thanh</label><span class="sp"></span>'+
+     (perm==='default'?'<button class="btn" id="alNot" type="button">Bật thông báo hệ thống</button>':'<span class="mut">'+(perm==='granted'?'Thông báo hệ thống: bật':perm==='denied'?'Thông báo hệ thống: đã chặn':'')+'</span>')+'</div>';
+  h+='<div class="row">'+(nDone?'<button class="btn" id="alClr" type="button">Xóa các cảnh báo đã báo</button>':'')+(AL.list.length?'<button class="btn" id="alAll" type="button">Xóa tất cả</button>':'')+'</div>';
+  h+='<div class="row"><span class="mut">Cảnh báo chỉ kêu khi ứng dụng đang mở và đang hiển thị đúng cặp đó.</span></div>';
+  pop.innerHTML=h;
+}
+/* Menu chuột phải trên biểu đồ */
+var ctxEl=null;
+function ctxClose(){ if(ctxEl){ ctxEl.remove(); ctxEl=null; } }
+function ctxOpen(p,e){
+  var cv=p.canvas, r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, q=fromXY(p,x,y);
+  if(!q) return;
+  e.preventDefault(); ctxClose(); setActive(p);
+  var near=null, best=14;
+  AL.list.forEach(function(a){
+    if(a.hit||a.sym!==p.sym) return;
+    var ay=toY(p,a.price); if(ay===null) return;
+    var d=Math.abs(ay-y); if(d<best){ best=d; near=a; }
+  });
+  var m=document.createElement('div'); m.className='ctxm'; m.setAttribute('role','menu');
+  function item(txt,fn){ var b=document.createElement('button'); b.type='button'; b.setAttribute('role','menuitem'); b.textContent=txt; b.addEventListener('click',function(ev){ ev.stopPropagation(); ctxClose(); fn(); }); m.appendChild(b); }
+  item('🔔 Thêm cảnh báo '+p.sym+' tại '+fmtP(p,q.p),function(){
+    var res=alAdd(p.sym,q.p); alToast(res==='ok'?'Đã đặt cảnh báo '+p.sym+' tại '+fmtP(p,q.p)+'.':(AL_MSG[res]||'Không đặt được cảnh báo.')); alRefreshPop();
+  });
+  if(near) item('✕ Xóa cảnh báo tại '+fmtP(p,near.price),function(){ AL.list=AL.list.filter(function(a){return a!==near;}); alSave(); alRepaint(); alBadge(); alRefreshPop(); });
+  if(selDraw&&(selDraw.type==='fib'||selDraw.type==='fibext'||selDraw.type==='hline'||selDraw.type==='rect')) item('🔔 Đặt cảnh báo từ nét đang chọn',alFromSelected);
+  item('📋 Mở bảng cảnh báo',function(){ alOpenPanel($('#bellBtn')); });
+  document.body.appendChild(m); ctxEl=m;
+  var w=m.offsetWidth, hh=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(e.clientX,innerWidth-w-4))+'px';
+  m.style.top=Math.max(4,Math.min(e.clientY,innerHeight-hh-4))+'px';
+  var b0=m.querySelector('button'); if(b0) b0.focus();
+}
+function alRefreshPop(){ var pop=$('#bellPop'); if(pop&&!pop.hidden) renderBell(); }
+function updateDelBtn(){ var b=$('#delSel'); if(b) b.disabled=!selDraw; var ab=$('#alertSel'); if(ab) ab.disabled=!selDraw; alRefreshPop(); var r=$('#redoSel'); if(r) r.disabled=!selDraw; }
 function redoSelected(){
   if(!selDraw||!selPanel) return;
   var d=selDraw, sp=selPanel;
@@ -1841,6 +2028,7 @@ function paintDrawings(p,ctx,plotW,plotH){
   var list=state.hideDraw?[]:(p.tmp?p.drawings.concat([p.tmp]):p.drawings);
   list.forEach(function(d){ if(d!==redoTarget) drawOne(p,ctx,d,plotW); });
   if(selDraw&&p.drawings.indexOf(selDraw)>=0) drawHandles(p,ctx,selDraw,plotW);
+  try{ drawAlertLines(p,ctx,plotW); }catch(e){}
 }
 function paintBand(p,ctx){
   var c=p.cfg.sonic;
@@ -1997,6 +2185,7 @@ function setupDrawing(p){
     }
     return null;
   }
+  p.mainBox.addEventListener('contextmenu',function(e){ ctxOpen(p,e); });
   p.mainBox.addEventListener('mousemove',function(e){
     if(state.tool!=='cursor'||dragH) return;
     var r=cv.getBoundingClientRect();
@@ -2009,6 +2198,11 @@ function setupDrawing(p){
       return;
     }
     setActive(p);
+    if(state.tool==='alert'){
+      var ra=cv.getBoundingClientRect(), qa=fromXY(p,e.clientX-ra.left,e.clientY-ra.top);
+      if(qa){ var res=alAdd(p.sym,qa.p); alToast(res==='ok'?'Đã đặt cảnh báo '+p.sym+' tại '+fmtP(p,qa.p)+'.':(AL_MSG[res]||'Không đặt được cảnh báo.')); alRefreshPop(); }
+      setTool(state.stay?'alert':'cursor'); return;
+    }
     var q=pt(e); if(!q) return;
     if(state.tool==='hline'){
       commitDrawing(p,{type:'hline',p1:q}); setTool(state.stay?state.tool:'cursor'); return;
@@ -2271,7 +2465,8 @@ var HINTS={
   fib:'Bấm điểm đầu, rồi bấm điểm cuối (hoặc kéo thả). Fibonacci tự kéo dài sang phải. Esc để hủy.',
   fibext:'Bấm điểm A, điểm B, rồi điểm C. Các mức mở rộng tính từ C và kéo dài sang phải. Esc để hủy.',
   rect:'Bấm góc thứ nhất, rồi bấm góc đối diện (hoặc kéo thả). Esc để hủy.',
-  hline:'Bấm vào mức giá muốn đặt đường ngang. Esc để hủy.'
+  hline:'Bấm vào mức giá muốn đặt đường ngang. Esc để hủy.',
+  alert:'Bấm vào mức giá muốn đặt cảnh báo. Giá chạm mức đó thì có chuông báo. Esc để hủy.'
 };
 function setTool(t){
   state.tool=t; redoTarget=null; redoPanel=null;
@@ -2391,6 +2586,44 @@ async function loadAllSyms(){
     if(!$('#mktPop').hidden) renderMkt(false);
   }catch(e){}
 }
+$('#bellBtn').addEventListener('click',function(e){
+  e.stopPropagation(); alUnlock();
+  var pop=$('#bellPop'), open=pop.hidden; closePops(); pop.hidden=!open;
+  if(open){ renderBell(); placePop(pop,$('#bellBtn')); }
+});
+$('#bellPop').addEventListener('click',function(e){
+  e.stopPropagation();
+  var t=e.target.closest?e.target.closest('button,input'):null; if(!t) return;
+  var p=activePanel||panels[0];
+  if(t.id==='alAdd'){
+    var v=parseFloat($('#alPrice').value), res=p?alAdd(p.sym,v):'bad';
+    alToast(res==='ok'?'Đã đặt cảnh báo '+p.sym+' tại '+fmtP(p,v)+'.':(AL_MSG[res]||'Không đặt được cảnh báo.')); renderBell();
+  } else if(t.id==='alChart'){ closePops(); setTool('alert'); }
+  else if(t.id==='alFib'){ alFromSelected(); }
+  else if(t.dataset&&t.dataset.del){ AL.list=AL.list.filter(function(a){return a.id!==t.dataset.del;}); alSave(); alRepaint(); alBadge(); renderBell(); }
+  else if(t.dataset&&t.dataset.re){
+    AL.list.forEach(function(a){
+      if(a.id!==t.dataset.re) return;
+      var q=alPanel(a.sym); if(!q) return;
+      var cur=q.data[q.data.length-1].close; a.hit=0; a.on=true; a.side=a.price>cur?'above':'below';
+    });
+    alSave(); alRepaint(); alBadge(); renderBell();
+  }
+  else if(t.id==='alSnd'){ AL.sound=t.checked; alSave(); if(AL.sound) alBeep(); }
+  else if(t.id==='alNot'){ try{ Notification.requestPermission().then(function(){ renderBell(); }); }catch(er){} }
+  else if(t.dataset&&t.dataset.flt){ alFilter=t.dataset.flt; renderBell(); }
+  else if(t.dataset&&t.dataset.on){ AL.list.forEach(function(a){ if(a.id===t.dataset.on) a.on=t.checked; }); alSave(); alRepaint(); alBadge(); }
+  else if(t.dataset&&t.dataset.go){ var sy=t.dataset.go; if(p&&p.sym!==sy){ changeSymbol(sy); setTimeout(renderBell,600); } }
+  else if(t.id==='alAll'){ AL.list=[]; alSave(); alRepaint(); alBadge(); renderBell(); }
+  else if(t.id==='alClr'){ AL.list=AL.list.filter(function(a){return !a.hit;}); alSave(); alRepaint(); alBadge(); renderBell(); }
+});
+$('#bellPop').addEventListener('keydown',function(e){ if(e.key==='Enter'&&e.target.id==='alPrice'){ e.preventDefault(); $('#alAdd').click(); } });
+$('#alertSel').addEventListener('click',alFromSelected);
+document.addEventListener('pointerdown',alUnlock,{once:true});
+document.addEventListener('pointerdown',function(e){ if(ctxEl&&!ctxEl.contains(e.target)) ctxClose(); },true);
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') ctxClose(); });
+window.addEventListener('resize',ctxClose);
+alLoad(); alBadge();
 $('#mktBtn').addEventListener('click',function(e){
   e.stopPropagation();
   var pop=$('#mktPop'), open=pop.hidden; closePops(); pop.hidden=!open;
@@ -2625,7 +2858,7 @@ $('#fibBtn').addEventListener('click',function(e){
 });
 document.addEventListener('click',closePops);
 window.addEventListener('resize',function(){
-  var all=panels.map(function(q){return q.pop;}).concat([$('#fibPop'),$('#mktPop')]);
+  var all=panels.map(function(q){return q.pop;}).concat([$('#fibPop'),$('#mktPop'),$('#bellPop')]);
   all.forEach(function(pp){ if(!pp.hidden&&pp._anchor) placePop(pp,pp._anchor); });
 });
 document.addEventListener('keydown',function(e){
