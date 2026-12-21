@@ -118,10 +118,10 @@ select{padding-right:4px}
 .stat.demo{color:var(--warn)}
 .stat.err{color:var(--dn)}
 .mainbox{position:relative;flex:1;min-height:0;overflow:hidden}
-.rsibox{position:relative;flex:none;height:132px;border-top:1px solid var(--border);overflow:hidden}
-.legend,.rlegend{position:absolute;left:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 90px)}
+.rsibox,.macdbox{position:relative;flex:none;height:132px;border-top:1px solid var(--border);overflow:hidden}
+.legend,.rlegend,.mlegend{position:absolute;left:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 90px)}
 .legend{top:6px}
-.rlegend{top:4px}
+.rlegend,.mlegend{top:4px}
 .legend .l1{font-family:var(--mono);font-size:11.5px;white-space:normal}
 .legend .l1 b{font-family:var(--sans);font-weight:600}
 .legend .l2{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px;font-family:var(--mono);font-size:11px}
@@ -129,7 +129,7 @@ select{padding-right:4px}
 .chip i{width:8px;height:2px;border-radius:1px;background:var(--c)}
 .chip em{font-style:normal;color:var(--c)}
 .up{color:var(--up)} .dn{color:var(--dn)} .mut{color:var(--muted)}
-.rlegend{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.rlegend,.mlegend{font-family:var(--mono);font-size:11px;color:var(--muted)}
 .ov{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none}
 .ov.on{pointer-events:auto;cursor:crosshair}
 .ov.grab{pointer-events:auto;cursor:grab}
@@ -173,7 +173,7 @@ select{padding-right:4px}
   .vtools{position:sticky;top:0;max-height:100vh;width:42px}
   .grid{display:flex;flex-direction:column}
   .panel{height:560px;flex:none}
-  .rsibox{height:110px}
+  .rsibox,.macdbox{height:110px}
   .hide-ui .grid.n1 .panel{height:calc(100vh - 60px)}
   .field input{width:104px}
 }
@@ -245,7 +245,7 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
   .grid{display:grid;flex:none;padding:3px;gap:4px;min-height:0}
   .grid.n1{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   .panel,.hide-ui .grid.n1 .panel{height:auto;min-height:0;flex:none}
-  .rsibox{height:72px}
+  .rsibox,.macdbox{height:72px}
   .phead{padding:2px 6px 0}
   .legend .l1{font-size:11px}
   .legend .l2{display:none}
@@ -319,6 +319,7 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
     <button class="pill" type="button" data-pill="ema">4EMA</button>
     <button class="pill" type="button" data-pill="vp">VP</button>
     <button class="pill" type="button" data-pill="rsi">RSI</button>
+    <button class="pill" type="button" data-pill="macd">MACD</button>
     <button class="pill" type="button" data-pill="vol">Vol</button>
 
   </div>
@@ -461,7 +462,7 @@ var DEF_EMA=[
   {on:true,period:100,color:'#ff8a65'}
 ];
 function defPanel(tf,ema,sonic,vp){
-  return {tf:tf,vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
+  return {tf:tf,macd:defMacd(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
     sonic:{on:sonic,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
     vp:defVp(!!vp)};
@@ -866,7 +867,7 @@ function fromXY(p,x,y){
 
 
 function createPanel(i){
-  var cfg=state.panels[i];
+  var cfg=state.panels[i]; mcfg({cfg:cfg});
   var el=document.createElement('section');
   el.className='panel';
   el.innerHTML=
@@ -879,6 +880,7 @@ function createPanel(i){
     '</div>'+
     '<div class="mainbox"><div class="legend"></div><canvas class="ov"></canvas></div>'+
     '<div class="rsibox"><div class="rlegend"></div></div>'+
+    '<div class="macdbox" hidden><div class="mlegend"></div></div>'+
     '<div class="pop" hidden></div>';
   gridEl.appendChild(el);
 
@@ -886,7 +888,7 @@ function createPanel(i){
     dver:0,loadId:0,arrs:{ema:[]},rsiMap:new Map(),sym:'',iv:TFMAP[cfg.tf].sec,prec:2,dpr:1,sig:null,
     ws:null,retry:null,drawKey:'',clearArmed:false,clearTimer:null};
   p.symEl=$('.psym',el); p.tfEl=$('.tf',el); p.indBtn=$('.ind',el); p.vpBtn=$('.vpbtn',el); p.statEl=$('.stat',el);
-  p.mainBox=$('.mainbox',el); p.rsiBox=$('.rsibox',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
+  p.mainBox=$('.mainbox',el); p.rsiBox=$('.rsibox',el); p.macdBox=$('.macdbox',el); p.mlegend=$('.mlegend',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
   p.canvas=$('.ov',el); p.ctx=p.canvas.getContext('2d'); p.pop=$('.pop',el);
 
   /* biểu đồ giá */
@@ -914,10 +916,18 @@ function createPanel(i){
   [30,50,70].forEach(function(v){
     p.rsiS.createPriceLine({price:v,color:hexA(COL.muted,0.6),lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:false});
   });
+  /* biểu đồ MACD */
+  p.macd=LightweightCharts.createChart(p.macdBox,chartOpts(true));
+  var mFmt={type:'custom',minMove:0.00000001,formatter:function(v){return fmtM(v);}};
+  p.mHist=p.macd.addHistogramSeries({priceLineVisible:false,lastValueVisible:false,priceFormat:mFmt});
+  p.mLine=p.macd.addLineSeries({color:'#2962ff',lineWidth:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false,priceFormat:mFmt});
+  p.mSig=p.macd.addLineSeries({color:'#ff6d00',lineWidth:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false,priceFormat:mFmt});
+  p.mLine.createPriceLine({price:0,color:hexA(COL.muted,0.6),lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:false});
+  p.macdMap=new Map();
   p.canCross=typeof p.main.setCrosshairPosition==='function';
 
   /* đồng bộ trục thời gian giữa giá và RSI */
-  var lock=false, linked=[p.main,p.rsi];
+  var lock=false, linked=[p.main,p.rsi,p.macd];
   linked.forEach(function(a){
     a.timeScale().subscribeVisibleLogicalRangeChange(function(r){
       if(lock||!r) return; lock=true;
@@ -961,16 +971,20 @@ function createPanel(i){
     }
     var q=p.rsiBox.getBoundingClientRect();
     if(q.width>0&&q.height>0) p.rsi.resize(Math.floor(q.width),Math.floor(q.height));
+    var q2=p.macdBox.getBoundingClientRect();
+    if(q2.width>0&&q2.height>0) p.macd.resize(Math.floor(q2.width),Math.floor(q2.height));
   });
-  ro.observe(p.mainBox); ro.observe(p.rsiBox);
+  ro.observe(p.mainBox); ro.observe(p.rsiBox); ro.observe(p.macdBox);
 
   /* con trỏ */
   p.mainBox.addEventListener('mouseenter',function(){hovered=i+':main';});
   p.rsiBox.addEventListener('mouseenter',function(){hovered=i+':rsi';});
+  p.macdBox.addEventListener('mouseenter',function(){hovered=i+':macd';});
   el.addEventListener('mouseleave',function(){hovered=null; clearAllCross(); });
   el.addEventListener('pointerdown',function(){setActive(p);},true);
   p.main.subscribeCrosshairMove(function(param){onCross(p,'main',param);});
   p.rsi.subscribeCrosshairMove(function(param){onCross(p,'rsi',param);});
+  p.macd.subscribeCrosshairMove(function(param){onCross(p,'macd',param);});
   /* Công cụ Con trỏ: bấm vào một nét vẽ để chọn */
   if(typeof p.main.subscribeClick==='function') p.main.subscribeClick(function(param){
     if(state.tool!=='cursor'||!param||!param.point) return;
@@ -992,6 +1006,9 @@ function buildPop(p){
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="vol"> Volume</label><span class="sp"></span><label class="num">Tăng <input type="color" data-k="volUp"></label><label class="num">Giảm <input type="color" data-k="volDn"></label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="rsi.on"> RSI</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="rsi.period" min="2" max="200"></label><input type="color" data-k="rsi.color" aria-label="Màu RSI"></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="rsi.ma"> Đường trung bình RSI (TB)</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="rsi.maLen" min="2" max="200"></label><input type="color" data-k="rsi.maColor" aria-label="Màu TB RSI"></div>';
+  h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="macd.on"> MACD (hội tụ phân kỳ trung bình động)</label></div>';
+  h+='<div class="row"><label class="num">Nhanh <input type="number" data-k="macd.fast" min="2" max="200"></label><label class="num">Chậm <input type="number" data-k="macd.slow" min="3" max="400"></label><label class="num">Tín hiệu <input type="number" data-k="macd.signal" min="2" max="100"></label></div>';
+  h+='<div class="row"><span class="mut">Màu MACD, tín hiệu, cột</span><span class="sp"></span><input type="color" data-k="macd.cMacd" aria-label="Màu đường MACD"><input type="color" data-k="macd.cSig" aria-label="Màu đường tín hiệu"><input type="color" data-k="macd.cUp" aria-label="Màu cột dương"><input type="color" data-k="macd.cDn" aria-label="Màu cột âm"></div>';
   h+='<div class="sec">4 đường EMA</div>';
   for(var i=0;i<4;i++){
     h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="ema.'+i+'.on"> EMA '+(i+1)+'</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="ema.'+i+'.period" min="1" max="500"></label><input type="color" data-k="ema.'+i+'.color" aria-label="Màu EMA '+(i+1)+'"></div>';
@@ -1059,7 +1076,7 @@ function buildPop(p){
     })(inputs[n]);
   }
 }
-var COLOR_KEYS=['vp.cUp','vp.cDn','vp.cVaUp','vp.cVaDn','vp.cBull','vp.cBear','vp.cSupply','vp.cDemand','vp.cGap','vp.cPoc','vp.cVa','vp.volMaCol','volUp','volDn','rsi.color','ema.0.color','ema.1.color','ema.2.color','ema.3.color','sonic.cDragon','sonic.cMid','sonic.cSlow','sonic.cUltra','sonic.cFill'];
+var COLOR_KEYS=['macd.cMacd','macd.cSig','macd.cUp','macd.cDn','vp.cUp','vp.cDn','vp.cVaUp','vp.cVaDn','vp.cBull','vp.cBear','vp.cSupply','vp.cDemand','vp.cGap','vp.cPoc','vp.cVa','vp.volMaCol','volUp','volDn','rsi.color','ema.0.color','ema.1.color','ema.2.color','ema.3.color','sonic.cDragon','sonic.cMid','sonic.cSlow','sonic.cUltra','sonic.cFill'];
 /* Áp một công tắc bật/tắt (đường dẫn cấu hình + giá trị) lên khung khác */
 function syncToggle(q,k,v){
   if(getPath(q.cfg,k)===undefined) return;
@@ -1123,12 +1140,44 @@ function applyStyle(p){
   p.emaS.forEach(function(s,i){s.applyOptions({color:c.ema[i].color,visible:!!c.ema[i].on});});
   ['hi','lo','mid','e2','e3'].forEach(function(k){p.sn[k].applyOptions({visible:!!c.sonic.on});});
   p.sn.e4.applyOptions({visible:!!(c.sonic.on&&c.sonic.ultraOn)});
+  var mc=mcfg(p), wasHidden=p.macdBox.hidden;
+  p.mLine.applyOptions({color:mc.cMacd}); p.mSig.applyOptions({color:mc.cSig});
+  p.macdBox.hidden=!mc.on;
+  if(mc.on&&wasHidden){ try{ var vr0=p.main.timeScale().getVisibleLogicalRange(); if(vr0) setTimeout(function(){ try{ p.macd.timeScale().setVisibleLogicalRange(vr0); }catch(e){} },30); }catch(e){} }
   p.rsiBox.hidden=!c.rsi.on;
 }
 
 /* ---------- Tính và vẽ chỉ báo ---------- */
 /* ws=true: giữ điểm trống (whitespace) ở các nến chưa đủ dữ liệu, để chỉ số nến
    của biểu đồ RSI khớp từng nến với biểu đồ giá */
+function defMacd(){ return {on:false,fast:12,slow:26,signal:9,cMacd:'#2962ff',cSig:'#ff6d00',cUp:'#26a69a',cUp2:'#b2dfdb',cDn:'#ff5252',cDn2:'#ffcdd2'}; }
+function mcfg(p){ var d=defMacd(), c=p.cfg.macd; if(!c||typeof c!=='object') c=p.cfg.macd={}; for(var k in d) if(c[k]===undefined) c[k]=d[k]; return c; }
+function emaSeed(a,n){
+  var out=new Array(a.length).fill(null), k=2/(n+1), prev=null;
+  for(var i=0;i<a.length;i++){ if(a[i]===null) continue; prev=(prev===null)?a[i]:a[i]*k+prev*(1-k); out[i]=prev; }
+  return out;
+}
+/* MACD như TradingView: EMA nhanh trừ EMA chậm, đường tín hiệu là EMA của MACD, cột là hiệu hai đường */
+function macdCalc(close,f,sl,g){
+  var ef=emaSeed(close,f), es=emaSeed(close,sl), m=close.map(function(_,i){ return (ef[i]===null||es[i]===null)?null:ef[i]-es[i]; });
+  var sg=emaSeed(m,g), h=m.map(function(v,i){ return (v===null||sg[i]===null)?null:v-sg[i]; });
+  var cut=Math.max(0,sl-1);
+  for(var i=0;i<Math.min(cut,close.length);i++){ m[i]=null; sg[i]=null; h[i]=null; }
+  return {m:m,sg:sg,h:h};
+}
+function macdHistPt(c,times,A,i){
+  var v=A.h[i]; if(v===null) return {time:times[i]};
+  var pv=i>0?A.h[i-1]:null, rising=(pv===null)||v>=pv;
+  return {time:times[i],value:v,color:v>=0?(rising?c.cUp:c.cUp2):(rising?c.cDn2:c.cDn)};
+}
+function fmtM(v){ var a=Math.abs(v); return a>=100?v.toFixed(2):a>=1?v.toFixed(3):a>=0.01?v.toFixed(4):v.toPrecision(3); }
+function updateMacdLegend(p,time){
+  var c=p.cfg.macd; if(!c||!c.on||!p.arrs.macd||!state.showParams){ if(p.mlegend) p.mlegend.innerHTML=''; return; }
+  var d=p.data; if(!d.length) return;
+  var i=(time!==null&&p.idx.has(time))?p.idx.get(time):d.length-1, A=p.arrs.macd;
+  function v(x){ return (x===null||x===undefined)?'–':fmtM(x); }
+  p.mlegend.innerHTML='MACD '+c.fast+' '+c.slow+' '+c.signal+'  <b style="color:'+(A.h[i]!==null&&A.h[i]<0?c.cDn:c.cUp)+'">'+v(A.h[i])+'</b> <b style="color:'+c.cMacd+'">'+v(A.m[i])+'</b> <b style="color:'+c.cSig+'">'+v(A.sg[i])+'</b>';
+}
 function seriesPoints(times,arr,ws){
   var o=[];
   for(var i=0;i<arr.length;i++){
@@ -1193,12 +1242,20 @@ function recalc(p,full){
   jobs.push([p.rsiMaS,p.arrs.rsiMa]);
   p.vsma=vsmaCalc(p);
   jobs.push([p.vmaS,vpc(p).volMaOn?p.vsma:null]);
+  var mc=mcfg(p);
+  p.arrs.macd=mc.on?macdCalc(close,Math.max(2,mc.fast),Math.max(3,mc.slow),Math.max(2,mc.signal)):null;
+  jobs.push([p.mLine,p.arrs.macd?p.arrs.macd.m:null],[p.mSig,p.arrs.macd?p.arrs.macd.sg:null]);
+  if(p.arrs.macd){
+    if(full) p.mHist.setData(times.map(function(_,k){ return macdHistPt(mc,times,p.arrs.macd,k); }));
+    else p.mHist.update(macdHistPt(mc,times,p.arrs.macd,n-1));
+    p.macdMap=new Map(); for(i=0;i<n;i++) if(p.arrs.macd.m[i]!==null) p.macdMap.set(times[i],p.arrs.macd.m[i]);
+  } else if(full) p.mHist.setData([]);
   p.rsiMap=new Map();
   if(p.arrs.rsi) for(i=0;i<n;i++) if(p.arrs.rsi[i]!==null) p.rsiMap.set(times[i],p.arrs.rsi[i]);
   jobs.forEach(function(j){
     var s=j[0], arr=j[1];
     if(!arr){ if(full) s.setData([]); return; }
-    if(full) s.setData(seriesPoints(times,arr,s===p.rsiS||s===p.rsiMaS));
+    if(full) s.setData(seriesPoints(times,arr,s===p.rsiS||s===p.rsiMaS||s===p.mLine||s===p.mSig));
     else if(arr[n-1]!==null) s.update({time:times[n-1],value:arr[n-1]});
   });
   p.dver++;
@@ -1506,6 +1563,7 @@ function updateLegend(p,time){
   p.legend.innerHTML=h;
 }
 function updateRsiLegend(p,time){
+  try{ updateMacdLegend(p,time); }catch(e){}
   if(!p.cfg.rsi.on||!p.arrs.rsi||!state.showParams){p.rlegend.innerHTML='';return;}
   var d=p.data; if(!d.length) return;
   var i=(time!==null&&p.idx.has(time))?p.idx.get(time):d.length-1;
@@ -1519,7 +1577,7 @@ function setStat(p,text,cls){p.statEl.textContent=text;p.statEl.className='stat'
 function clearAllCross(){
   panels.forEach(function(q){
     if(!q.canCross) return;
-    q.main.clearCrosshairPosition(); q.rsi.clearCrosshairPosition();
+    q.main.clearCrosshairPosition(); q.rsi.clearCrosshairPosition(); q.macd.clearCrosshairPosition();
   });
 }
 function onCross(p,src,param){
@@ -1529,6 +1587,8 @@ function onCross(p,src,param){
   if(src==='main'){
     if(t!==null&&p.cfg.rsi.on&&p.rsiMap.has(t)) p.rsi.setCrosshairPosition(p.rsiMap.get(t),t,p.rsiS);
     else p.rsi.clearCrosshairPosition();
+    if(t!==null&&p.cfg.macd.on&&p.macdMap.has(t)) p.macd.setCrosshairPosition(p.macdMap.get(t),t,p.mLine);
+    else p.macd.clearCrosshairPosition();
   } else {
     var bb=t!==null?p.byTime.get(t):null;
     if(bb) p.main.setCrosshairPosition(bb.close,t,p.candle); else p.main.clearCrosshairPosition();
@@ -1537,9 +1597,10 @@ function onCross(p,src,param){
   panels.forEach(function(q){
     if(q===p||q.el.hidden||!q.canCross) return;
     var b=t!==null?nearestBar(q.data,t,q.iv):null;
-    if(!b){ q.main.clearCrosshairPosition(); q.rsi.clearCrosshairPosition(); return; }
+    if(!b){ q.main.clearCrosshairPosition(); q.rsi.clearCrosshairPosition(); q.macd.clearCrosshairPosition(); return; }
     q.main.setCrosshairPosition(b.close,b.time,q.candle);
     if(q.cfg.rsi.on&&q.rsiMap.has(b.time)) q.rsi.setCrosshairPosition(q.rsiMap.get(b.time),b.time,q.rsiS);
+    if(q.cfg.macd.on&&q.macdMap.has(b.time)) q.macd.setCrosshairPosition(q.macdMap.get(b.time),b.time,q.mLine);
   });
 }
 
@@ -1588,7 +1649,7 @@ function onTick(p,k){
 }
 function clearData(p){
   p.data=[]; p.idx=new Map(); p.byTime=new Map(); p.rsiMap=new Map(); p.arrs={ema:[]};
-  p.candle.setData([]); p.vol.setData([]); p.vmaS.setData([]); p.vpCache=null; p.vpL=null;
+  p.candle.setData([]); p.mHist.setData([]); p.mLine.setData([]); p.mSig.setData([]); p.vol.setData([]); p.vmaS.setData([]); p.vpCache=null; p.vpL=null;
   p.emaS.forEach(function(s){s.setData([]);});
   ['hi','lo','mid','e2','e3','e4'].forEach(function(k){p.sn[k].setData([]);});
   p.rsiS.setData([]); p.rsiMaS.setData([]);
@@ -3020,7 +3081,7 @@ function applyTheme(){
   document.documentElement.dataset.theme=state.theme;
   refreshCol();
   panels.forEach(function(p){
-    p.main.applyOptions(chartOpts(false)); p.rsi.applyOptions(chartOpts(true));
+    p.main.applyOptions(chartOpts(false)); p.rsi.applyOptions(chartOpts(true)); p.macd.applyOptions(chartOpts(true));
     p.candle.applyOptions({upColor:COL.up,downColor:COL.dn,wickUpColor:COL.up,wickDownColor:COL.dn});
     applyStyle(p); updateLegend(p,null);
     p.dver++;
@@ -3178,6 +3239,7 @@ setTool('cursor');
     if(k==='ema') return c.ema.some(function(e){return e.on;});
     if(k==='vp') return !!(c.vp&&c.vp.on);
     if(k==='rsi') return !!c.rsi.on;
+    if(k==='macd') return !!(c.macd&&c.macd.on);
     return !!c.vol;
   }
   Array.prototype.forEach.call(document.querySelectorAll('#pills .pill'),function(b){
@@ -3189,7 +3251,7 @@ setTool('cursor');
         var on=!isOn(p,'ema');
         for(var i=0;i<4;i++){ var c=chk(p,'ema.'+i+'.on'); if(c&&c.checked!==on) c.click(); }
       } else {
-        var c2=chk(p,k==='sonic'?'sonic.on':k==='rsi'?'rsi.on':'vol'); if(c2) c2.click();
+        var c2=chk(p,k==='sonic'?'sonic.on':k==='rsi'?'rsi.on':k==='macd'?'macd.on':'vol'); if(c2) c2.click();
       }
       refresh();
     });
@@ -3383,7 +3445,7 @@ buildFibPop();
 function applyChartCol(){
   refreshCol();
   panels.forEach(function(p){
-    [p.main,p.rsi].forEach(function(ch){ ch.applyOptions({layout:{background:{type:'solid',color:chartBgCol()}},grid:{vertLines:{color:chartGridCol()},horzLines:{color:chartGridCol()}}}); });
+    [p.main,p.rsi,p.macd].forEach(function(ch){ ch.applyOptions({layout:{background:{type:'solid',color:chartBgCol()}},grid:{vertLines:{color:chartGridCol()},horzLines:{color:chartGridCol()}}}); });
     p.candle.applyOptions({upColor:COL.up,downColor:COL.dn,wickUpColor:COL.up,wickDownColor:COL.dn});
     p.dver++;
   });
