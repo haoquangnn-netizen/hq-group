@@ -112,7 +112,17 @@ select{padding-right:4px}
 .panel{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--panel);border:1px solid var(--border);border-radius:8px}
 .panel.active{border-color:var(--accent)}
 .phead{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border)}
-.psym{font-family:var(--mono);font-weight:500}
+.psym{font-family:var(--mono);font-weight:500;cursor:pointer;border-radius:6px;padding:1px 4px;margin:-1px -4px}
+.psym::after{content:' ▾';font-size:9px;opacity:.6}
+.psym:hover,.psym:focus-visible{background:var(--ctl-h);outline:none}
+.sympop{width:300px}
+.sympop .inp{width:100%}
+.spres{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sympop .watch{display:flex;flex-direction:column;align-items:stretch;gap:4px;overflow:visible;max-height:340px;overflow-y:auto;border:0;padding:0;background:none;min-height:0}
+.sympop .wchip{border-radius:8px}
+.sympop .wgo{flex:1;justify-content:flex-start}
+.sympop .wgo .wp{margin-left:auto}
+.sympop .wempty{display:block;white-space:normal}
 .stat{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);white-space:nowrap}
 .stat.live{color:var(--up)}
 .stat.demo{color:var(--warn)}
@@ -188,7 +198,7 @@ select{padding-right:4px}
 .btn.round:hover{background:var(--accent);color:var(--accent-fg)}
 .wchip{border-radius:999px}
 .wchip.on{background:rgba(245,197,66,.14)}
-.top .wempty{display:none}
+
 .tfq{display:flex;gap:2px}
 .tfq button{height:30px;min-width:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--fg);cursor:pointer;font-weight:500}
 .tfq button:hover{background:var(--ctl-h)}
@@ -307,9 +317,16 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
     <input id="sym" list="symlist" autocomplete="off" spellcheck="false" aria-label="Cặp giao dịch" placeholder="BTCUSDT">
   </label>
   <datalist id="symlist"></datalist>
-  <nav class="watch" id="watch" aria-label="Danh sách coin theo dõi"></nav>
+  <button class="btn" id="watchBtn" type="button" aria-haspopup="true" title="Danh sách coin đã gắn sao">★ Theo dõi</button>
   <button class="btn round" id="mktBtn" type="button" title="Chọn nhanh coin, ngoại hối, vàng" aria-label="Thị trường">+</button>
   <div class="pop wide" id="mktPop" hidden></div>
+  <div class="pop sympop" id="symPop" hidden>
+    <input class="inp" id="spQ" placeholder="Tìm coin: BTC, SOL, EUR…" autocomplete="off" spellcheck="false" aria-label="Tìm coin">
+    <div id="spRes" class="spres"></div>
+    <div class="sec" id="spSec">Coin đã gắn sao</div>
+    <nav class="watch" id="watch" aria-label="Danh sách coin theo dõi"></nav>
+    <div class="row"><button class="btn" id="spStar" type="button"></button></div>
+  </div>
   <button class="btn star" id="starBtn" type="button" aria-pressed="false" title="Lưu coin này để theo dõi">☆</button>
   <span class="sep"></span>
   <div class="tfq" id="tfQuick" role="group" aria-label="Khung thời gian của khung đang chọn"></div>
@@ -344,7 +361,6 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
   <label class="chkline"><input type="checkbox" id="syncColor"> Đồng bộ màu chỉ báo</label>
   <label class="chkline"><input type="checkbox" id="syncInd"> Đồng bộ bật/tắt chỉ báo</label>
   <label class="chkline"><input type="checkbox" id="syncDraw"> Đồng bộ nét vẽ</label>
-  <label class="chkline"><input type="checkbox" id="fitDraw"> Co giãn thang giá theo nét vẽ</label>
   <label class="chkline"><input type="checkbox" id="showParams"> Hiện thông số chỉ báo</label>
   <span class="grow"></span>
   <div class="popwrap">
@@ -462,7 +478,7 @@ var DEF_EMA=[
   {on:true,period:100,color:'#ff8a65'}
 ];
 function defPanel(tf,ema,sonic,vp){
-  return {tf:tf,macd:defMacd(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
+  return {tf:tf,sym:'',macd:defMacd(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
     sonic:{on:sonic,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
     vp:defVp(!!vp)};
@@ -763,6 +779,13 @@ async function loadKrPairs(){
   }catch(e){}
 }
 function krList(){ return (krPairs&&krPairs.length?krPairs:KR_CURATED).map(function(x){return 'KRAKEN:'+x;}); }
+var Q_USD={USDT:1,USDC:1,BUSD:1,FDUSD:1,TUSD:1};
+function shortSym(sym){
+  sym=String(sym||'');
+  if(isKraken(sym)) return symLabel(sym);
+  var m=/^(.+?)(USDT|USDC|FDUSD|BUSD|TUSD|BTC|ETH|BNB)$/.exec(sym);
+  return m?m[1]+'/'+(Q_USD[m[2]]?'USD':m[2]):sym;
+}
 function symLabel(sym){
   if(isKraken(sym)){ var k=krInst(sym); return k.length===6?k.slice(0,3)+'/'+k.slice(3):k; }
   return sym;
@@ -887,7 +910,7 @@ function createPanel(i){
   var p={i:i,cfg:cfg,el:el,data:[],idx:new Map(),byTime:new Map(),drawings:[],tmp:null,dragStart:null,
     dver:0,loadId:0,arrs:{ema:[]},rsiMap:new Map(),sym:'',iv:TFMAP[cfg.tf].sec,prec:2,dpr:1,sig:null,
     ws:null,retry:null,drawKey:'',clearArmed:false,clearTimer:null};
-  p.symEl=$('.psym',el); p.tfEl=$('.tf',el); p.indBtn=$('.ind',el); p.vpBtn=$('.vpbtn',el); p.statEl=$('.stat',el);
+  p.symEl=$('.psym',el); p.symEl.setAttribute('role','button'); p.symEl.tabIndex=0; p.tfEl=$('.tf',el); p.indBtn=$('.ind',el); p.vpBtn=$('.vpbtn',el); p.statEl=$('.stat',el);
   p.mainBox=$('.mainbox',el); p.rsiBox=$('.rsibox',el); p.macdBox=$('.macdbox',el); p.mlegend=$('.mlegend',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
   p.canvas=$('.ov',el); p.ctx=p.canvas.getContext('2d'); p.pop=$('.pop',el);
 
@@ -1115,7 +1138,7 @@ function placePop(pop,anchor){
 }
 function closePops(){
   panels.forEach(function(q){q.pop.hidden=true;});
-  $('#fibPop').hidden=true; $('#colPop').hidden=true; $('#mktPop').hidden=true; $('#bellPop').hidden=true;
+  $('#fibPop').hidden=true; $('#colPop').hidden=true; $('#symPop').hidden=true; $('#mktPop').hidden=true; $('#bellPop').hidden=true;
 }
 
 function ultraColor(p){
@@ -1661,8 +1684,8 @@ async function loadPanel(p){
   closeWS(p);
   setStat(p,'Đang tải…');
   p.tmp=null; p.dragStart=null; p.vpCache=null; p.vpL=null;
-  p.sym=state.symbol; p.iv=TFMAP[p.cfg.tf].sec;
-  p.symEl.textContent=p.sym;
+  p.sym=p.cfg.sym||state.symbol; p.cfg.sym=p.sym; p.iv=TFMAP[p.cfg.tf].sec;
+  p.symEl.textContent=shortSym(p.sym); p.symEl.title=p.sym+' · bấm để đổi coin của khung này';
   var rows=null, demo=false;
   try{
     rows=await (isKraken(p.sym)?fetchKraken(p.sym,p.cfg.tf):fetchHistory(p.sym,p.cfg.tf));
@@ -2255,14 +2278,85 @@ function sigCompute(p){
       });
     }
   }
+  sigV2(p,rsi,n,start,out);
   return out;
+}
+/* Bộ tín hiệu thứ hai (cũng cố định, không tắt được): RSI hai khung M5 và M30 cùng về vùng 30 hoặc 70,
+   kèm đường RSI đi ngang, hai đáy/đỉnh hoặc đáy cao dần, và nến rút chân/râu từ 50% chiều dài nến.
+   Thêm cặp nến đảo chiều (một đỏ một xanh, thân gần bằng nhau) ở vùng RSI M30 quá bán hoặc quá mua. */
+var SIGNAL_RULES2=Object.freeze({m5:'5m',flatLen:5,flatRange:3,flatNear:33,pivot:2,pvMin:4,pvMax:30,recent:12,tolDouble:3,riseMin:0.5,wick:0.5,pairTol:0.15,pairBodyMin:0.3});
+function sigV2(p,rsi,n,start,out){
+  var R=SIGNAL_RULES, V=SIGNAL_RULES2, d=p.data, i, sides=['buy','sell'];
+  function rPivot(k,low){
+    var v=rsi[k], j; if(v===null||v===undefined) return false;
+    for(j=k-V.pivot;j<=k+V.pivot;j++){
+      if(j===k||j<0||j>=n||rsi[j]===null) continue;
+      if(low?rsi[j]<v:rsi[j]>v) return false;
+      if(rsi[j]===v&&j<k) return false;
+    }
+    return true;
+  }
+  function inZone(v,low){ return low?v<=R.rsiLow:v>=R.rsiHigh; }
+  function wickOk(b,low){
+    var rg=b.high-b.low; if(!(rg>0)) return false;
+    return (low?(Math.min(b.open,b.close)-b.low):(b.high-Math.max(b.open,b.close)))/rg>=V.wick;
+  }
+  function pattern(i,low){
+    var k, mn=Infinity, mx=-Infinity;
+    if(i-V.flatLen+1>=0){
+      for(k=i-V.flatLen+1;k<=i;k++){ if(rsi[k]===null) { mn=NaN; break; } if(rsi[k]<mn) mn=rsi[k]; if(rsi[k]>mx) mx=rsi[k]; }
+      if(mn===mn&&mx-mn<=V.flatRange&&(low?mx<=V.flatNear:mn>=100-V.flatNear)) return low?'RSI đi ngang':'RSI đi ngang';
+    }
+    var b=-1; for(k=i-V.pivot;k>=i-V.recent&&k>=0;k--){ if(rPivot(k,low)&&inZone(rsi[k],low)){ b=k; break; } }
+    if(b<0) return '';
+    var a=-1; for(k=b-V.pvMin;k>=b-V.pvMax&&k>=0;k--){ if(rPivot(k,low)&&inZone(rsi[k],low)){ a=k; break; } }
+    if(a<0) return '';
+    if(Math.abs(rsi[a]-rsi[b])<=V.tolDouble) return low?'hai đáy RSI':'hai đỉnh RSI';
+    if(low&&rsi[b]>rsi[a]+V.riseMin) return 'đáy RSI cao dần';
+    if(!low&&rsi[b]<rsi[a]-V.riseMin) return 'đỉnh RSI thấp dần';
+    return '';
+  }
+  for(i=Math.max(start,2);i<n;i++){
+    var b=d[i], pb=d[i-1];
+    sides.forEach(function(side){
+      var low=side==='buy';
+      var r30=low?Math.min(rsi[i]===null?999:rsi[i],rsi[i-1]===null?999:rsi[i-1]):Math.max(rsi[i]===null?-1:rsi[i],rsi[i-1]===null?-1:rsi[i-1]);
+      if(!inZone(r30,low)) return;
+      var m5=p.m5Min?(low?p.m5Min.get(b.time):p.m5Max.get(b.time)):undefined;
+      if(m5!==undefined&&inZone(m5,low)&&wickOk(b,low)){
+        var pt=pattern(i,low);
+        if(pt) out.push({i:i,time:b.time,side:side,kind:'RSI M5+M30 '+(low?'≤30':'≥70')+' · '+pt+' · rút '+(low?'chân':'râu'),rsi:rsi[i]===null?r30:rsi[i]});
+      }
+      var b1=Math.abs(pb.close-pb.open), b2=Math.abs(b.close-b.open), mxb=Math.max(b1,b2);
+      var colOk=low?(pb.close<pb.open&&b.close>b.open):(pb.close>pb.open&&b.close<b.open);
+      if(colOk&&mxb>0&&Math.abs(b1-b2)/mxb<=V.pairTol&&b1>=V.pairBodyMin*(pb.high-pb.low)&&b2>=V.pairBodyMin*(b.high-b.low))
+        out.push({i:i,time:b.time,side:side,kind:'Cặp nến đảo chiều thân bằng nhau',rsi:rsi[i]===null?r30:rsi[i]});
+    });
+  }
+}
+async function sigM5Load(p){
+  if(!sigApplicable(p)||p.demo) return false;
+  var sym=p.sym, rows;
+  try{ rows=await (isKraken(sym)?fetchKraken(sym,SIGNAL_RULES2.m5):fetchKlines(sym,SIGNAL_RULES2.m5)); }catch(e){ return false; }
+  if(p.sym!==sym||!p.data.length) return false;
+  var k=rows.map(parseKline), r=rsiCalc(k.map(function(x){return x.close;}),SIGNAL_RULES.rsiPeriod), mn=new Map(), mx=new Map(), t0=p.data[0].time, W=TFMAP[SIGNAL_RULES.tf].sec, i;
+  for(i=0;i<k.length;i++){
+    if(r[i]===null) continue;
+    var bt=k[i].time-(((k[i].time-t0)%W)+W)%W;
+    if(!mn.has(bt)||r[i]<mn.get(bt)) mn.set(bt,r[i]);
+    if(!mx.has(bt)||r[i]>mx.get(bt)) mx.set(bt,r[i]);
+  }
+  p.m5Min=mn; p.m5Max=mx; p.m5Sym=sym;
+  return true;
 }
 function sigMarkers(p,list){
   if(typeof p.candle.setMarkers!=='function') return;
   var seen={}, m=[];
   list.forEach(function(g){
-    var k=g.time+g.side; if(seen[k]) return; seen[k]=1;
-    m.push({time:g.time,position:g.side==='buy'?'belowBar':'aboveBar',color:g.side==='buy'?'#26a69a':'#ef5350',shape:g.side==='buy'?'arrowUp':'arrowDown',text:(g.side==='buy'?'MUA ':'BÁN ')+g.kind});
+    var k=g.time+g.side;
+    if(seen[k]){ if(seen[k].n<2){ seen[k].n++; seen[k].m.text+=' + '+g.kind; } return; }
+    var mk={time:g.time,position:g.side==='buy'?'belowBar':'aboveBar',color:g.side==='buy'?'#26a69a':'#ef5350',shape:g.side==='buy'?'arrowUp':'arrowDown',text:(g.side==='buy'?'MUA ':'BÁN ')+g.kind};
+    seen[k]={m:mk,n:1}; m.push(mk);
   });
   m.sort(function(a,b){ return a.time-b.time; });
   try{ p.candle.setMarkers(m); }catch(e){}
@@ -2273,10 +2367,19 @@ function sigLoad(p){
   if(!sigApplicable(p)){ if(typeof p.candle.setMarkers==='function'){ try{ p.candle.setMarkers([]); }catch(e){} } return; }
   var list=sigCompute(p); p.sigList=list; sigMarkers(p,list);
   list.forEach(function(g){ sigSeen[p.sym+'|'+g.time+g.side+g.kind]=1; });
+  sigM5Load(p).then(function(ok){
+    if(!ok||!sigApplicable(p)) return;
+    var l2=sigCompute(p); p.sigList=l2; sigMarkers(p,l2);
+    l2.forEach(function(g){ sigSeen[p.sym+'|'+g.time+g.side+g.kind]=1; });
+  });
 }
 /* Chạy khi có nến mới mở: tính lại và báo các tín hiệu mới */
 function sigLive(p){
   if(!sigApplicable(p)||p.demo) return;
+  sigM5Load(p).catch(function(){}).then(function(){ sigLive2(p); });
+}
+function sigLive2(p){
+  if(!sigApplicable(p)) return;
   var list=sigCompute(p); p.sigList=list; sigMarkers(p,list);
   list.forEach(function(g){
     var key=p.sym+'|'+g.time+g.side+g.kind; if(sigSeen[key]) return; sigSeen[key]=1;
@@ -2476,7 +2579,7 @@ function drawHandles(p,ctx,d,plotW){
 }
 /* Thang giá tự mở rộng để Fibo/đường/hộp luôn nằm trên vùng nến, không bị lún xuống dải Volume cố định ở đáy */
 function drawExtent(p){
-  if(!state.fitDraw||state.hideDraw) return null;
+  state.fitDraw=false; if(state.hideDraw) return null;
   var list=p.tmp?p.drawings.concat([p.tmp]):p.drawings, lo=Infinity, hi=-Infinity, vr=null;
   try{ vr=p.main.timeScale().getVisibleLogicalRange(); }catch(e){}
   function add(v){ if(isFinite(v)){ if(v<lo) lo=v; if(v>hi) hi=v; } }
@@ -2894,6 +2997,7 @@ function quoteSplit(sym){
 }
 function curSymBad(){ return panels.some(function(q){return !q.el.hidden&&q.badSym;}); }
 function updateStar(){
+  var wb=$('#watchBtn'); if(wb) wb.textContent='★ Theo dõi'+(state.watch.length?' ('+state.watch.length+')':'');
   var b=$('#starBtn'); if(!b) return;
   var saved=state.watch.indexOf(state.symbol)>=0, bad=curSymBad()&&!saved;
   b.textContent=saved?'★':'☆';
@@ -2911,12 +3015,12 @@ function renderWatch(){
     Array.prototype.forEach.call(el.querySelectorAll('.wchip'),function(c){
       c.classList.toggle('on',c.dataset.sym===state.symbol);
     });
-    renderTicks(); updateStar(); return;
+    renderTicks(); updateStar(); renderSpStar(); return;
   }
   el.dataset.key=key; el.textContent='';
   if(!state.watch.length){
     var e=document.createElement('span'); e.className='wempty';
-    e.textContent='Chưa lưu coin nào. Bấm ☆ cạnh ô tên coin để lưu coin đang xem, lần sau bấm vào tên là chuyển ngay.';
+    e.textContent='Chưa gắn sao coin nào. Bấm ☆ để lưu coin của khung đang chọn.';
     el.appendChild(e);
   }
   state.watch.forEach(function(sym){
@@ -2925,14 +3029,19 @@ function renderWatch(){
     chip.className='wchip'+(sym===state.symbol?' on':''); chip.dataset.sym=sym;
     var go=document.createElement('button'); go.type='button'; go.className='wgo'; go.title='Xem '+sym;
     var nm=document.createElement('b'); nm.textContent=qs[0]; go.appendChild(nm);
-    if(qs[1]){ var q=document.createElement('span'); q.className='q'; q.textContent='/'+qs[1]; go.appendChild(q); }
+    if(qs[1]){ var q=document.createElement('span'); q.className='q'; q.textContent='/'+(Q_USD[qs[1]]?'USD':qs[1]); go.appendChild(q); }
     var wp=document.createElement('span'); wp.className='wp'; go.appendChild(wp);
     var wc=document.createElement('span'); wc.className='wc'; go.appendChild(wc);
     var del=document.createElement('button'); del.type='button'; del.className='wdel'; del.textContent='×';
     del.title='Bỏ '+sym+' khỏi danh sách'; del.setAttribute('aria-label','Bỏ '+sym+' khỏi danh sách');
     chip.appendChild(go); chip.appendChild(del); el.appendChild(chip);
   });
-  renderTicks(); updateStar();
+  renderTicks(); updateStar(); renderSpStar();
+}
+function renderSpStar(){
+  var b=$('#spStar'); if(!b) return;
+  var saved=state.watch.indexOf(state.symbol)>=0;
+  b.textContent=saved?'★ Bỏ '+shortSym(state.symbol)+' khỏi danh sách':'☆ Gắn sao '+shortSym(state.symbol);
 }
 function renderTicks(){
   Array.prototype.forEach.call(document.querySelectorAll('#watch .wchip'),function(chip){
@@ -2989,12 +3098,31 @@ function toggleWatch(sym){
   save(); renderWatch();
   if(i<0) fetchTickers();
 }
-function changeSymbol(v){
+function curPanel(){ return activePanel||panels.filter(function(q){return !q.el.hidden;})[0]||panels[0]; }
+function syncSymUi(){
+  var cp=curPanel(); if(cp&&cp.sym) state.symbol=cp.sym;
+  $('#sym').value=state.symbol;
+  panels.forEach(function(q){ if(q.sym){ q.symEl.textContent=shortSym(q.sym); q.symEl.title=q.sym+' · bấm để đổi coin của khung này'; } });
+  renderWatch(); updateStar();
+}
+function setPanelSym(p,sym,all){
+  panels.forEach(function(q){ if(!q.cfg.sym) q.cfg.sym=q.sym||state.symbol; });
+  var targets=all?panels:[p];
+  targets.forEach(function(q){ q.cfg.sym=sym; });
+  if(targets.indexOf(curPanel())>=0) state.symbol=sym;
+  save(); $('#sym').value=state.symbol;
+  targets.forEach(function(q){ if(!q.el.hidden) loadPanel(q); });
+  syncSymUi();
+}
+/* all=true: đổi cả các khung (ô coin trên hàng HQ Group, bảng chọn thị trường).
+   all=false: chỉ đổi khung đang chọn (tên coin ở đầu từng khung). */
+function changeSymbol(v,all){
   v=String(v).toUpperCase().replace(/[^A-Z0-9_:]/g,'');
   var inp=$('#sym');
   if(!v){ inp.value=state.symbol; return; }
-  state.symbol=v; inp.value=v; save(); renderWatch(); loadAll();
+  setPanelSym(curPanel(),v,!!all);
 }
+function symPopAll(){ var pop=$('#symPop'); return !!pop._anchor&&pop._anchor===$('#watchBtn'); }
 
 /* ---------- Toàn màn hình và thanh công cụ ẩn/hiện ---------- */
 var pseudoFs=false, uiOpen=false;
@@ -3053,8 +3181,10 @@ function setTool(t){
   });
 }
 function setActive(p){
+  var ch=activePanel!==p;
   activePanel=p;
   panels.forEach(function(q){q.el.classList.toggle('active',q===p);});
+  if(ch&&p.sym&&typeof syncSymUi==='function') syncSymUi();
 }
 function applyGrid(){
   gridEl.className='grid '+state.layout+' n'+state.count;
@@ -3197,6 +3327,38 @@ document.addEventListener('pointerdown',function(e){ if(ctxEl&&!ctxEl.contains(e
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') ctxClose(); });
 window.addEventListener('resize',ctxClose);
 alLoad(); alBadge();
+/* ---------- Đổi coin cho từng khung, danh sách gắn sao tách riêng ---------- */
+function renderSpRes(){
+  var q=($('#spQ').value||'').trim(), box=$('#spRes'), w=$('#watch'), sec=$('#spSec');
+  w.hidden=!!q; sec.hidden=!!q;
+  if(!q){ box.innerHTML=''; return; }
+  var items=mktItems(MKT_GROUPS[MKT_GROUPS.length-1],q).slice(0,40), h='';
+  items.forEach(function(sym){ h+='<button type="button" class="btn" data-sym="'+sym+'" title="'+sym+'">'+shortSym(sym)+'</button>'; });
+  if(!items.length) h='<span class="mut">'+(allSyms.length?'Không có cặp phù hợp.':'Đang tải danh sách cặp…')+'</span>';
+  box.innerHTML=h;
+}
+function openSymPop(anchor){
+  var pop=$('#symPop'); closePops(); pop.hidden=false;
+  $('#spQ').value=''; renderSpRes(); renderWatch(); renderSpStar(); fetchTickers();
+  placePop(pop,anchor);
+  if(!allSyms.length) loadAllSyms(); loadKrPairs();
+  setTimeout(function(){ try{ $('#spQ').focus(); }catch(e){} },30);
+}
+$('#watchBtn').addEventListener('click',function(e){ e.stopPropagation(); var pop=$('#symPop'); if(!pop.hidden){ closePops(); return; } openSymPop($('#watchBtn')); });
+$('#symPop').addEventListener('click',function(e){
+  e.stopPropagation();
+  var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
+  if(t.dataset.sym){ changeSymbol(t.dataset.sym,symPopAll()); closePops(); }
+  else if(t.id==='spStar'){ toggleWatch(state.symbol); renderSpStar(); }
+});
+$('#symPop').addEventListener('input',function(e){ if(e.target.id==='spQ') renderSpRes(); });
+$('#symPop').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&e.target.id==='spQ'){
+    e.preventDefault(); var first=$('#spRes [data-sym]'); if(first){ changeSymbol(first.dataset.sym,symPopAll()); closePops(); }
+    else if($('#spQ').value.trim()){ changeSymbol($('#spQ').value.trim(),symPopAll()); closePops(); }
+  }
+});
+syncSymUi();
 $('#mktBtn').addEventListener('click',function(e){
   e.stopPropagation();
   var pop=$('#mktPop'), open=pop.hidden; closePops(); pop.hidden=!open;
@@ -3206,16 +3368,21 @@ $('#mktPop').addEventListener('click',function(e){
   e.stopPropagation();
   var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
   if(t.dataset.tab){ mktTab=t.dataset.tab; var qi=$('#mktQ'); if(qi) qi.value=''; renderMkt(false); }
-  else if(t.dataset.sym){ changeSymbol(t.dataset.sym); closePops(); }
+  else if(t.dataset.sym){ changeSymbol(t.dataset.sym,true); closePops(); }
 });
 $('#mktPop').addEventListener('input',function(e){ if(e.target.id==='mktQ') renderMkt(true); });
 $('#mktPop').addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target.id==='mktQ'){
-    var first=$('#mktPop').querySelector('.mkList [data-sym]'); if(first){ changeSymbol(first.dataset.sym); closePops(); }
+    var first=$('#mktPop').querySelector('.mkList [data-sym]'); if(first){ changeSymbol(first.dataset.sym,true); closePops(); }
   }
 });
 
 for(var i=0;i<3;i++) panels.push(createPanel(i));
+panels.forEach(function(p){
+  function open(e){ e.stopPropagation(); e.preventDefault(); setActive(p); var pop=$('#symPop'); if(!pop.hidden&&pop._anchor===p.symEl){ closePops(); return; } openSymPop(p.symEl); }
+  p.symEl.addEventListener('click',open);
+  p.symEl.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' ') open(e); });
+});
 setActive(panels[0]);
 setCount(state.count);
 setTool('cursor');
@@ -3299,7 +3466,7 @@ setTool('cursor');
   showHint();
 })();
 
-$('#sym').addEventListener('change',function(){ changeSymbol(this.value); });
+$('#sym').addEventListener('change',function(){ changeSymbol(this.value,true); });
 $('#starBtn').addEventListener('click',function(){ toggleWatch(state.symbol); });
 $('#vStar').addEventListener('click',function(){ toggleWatch(state.symbol); });
 function setHide(v){
@@ -3328,7 +3495,7 @@ $('#watch').addEventListener('click',function(e){
   var chip=t?t.closest('.wchip'):null;
   if(!chip) return;
   if(t.classList.contains('wdel')) toggleWatch(chip.dataset.sym);
-  else if(t.classList.contains('wgo')) changeSymbol(chip.dataset.sym);
+  else if(t.classList.contains('wgo')) changeSymbol(chip.dataset.sym,symPopAll());
 });
 $('#fsBtn').addEventListener('click',toggleFullscreen);
 $('#fsBtn2').addEventListener('click',toggleFullscreen);
@@ -3398,8 +3565,6 @@ showParamsEl.addEventListener('change',function(){
   state.showParams=showParamsEl.checked; save();
   panels.forEach(function(q){ updateLegend(q,null); updateRsiLegend(q,null); });
 });
-var fitEl=$('#fitDraw'); fitEl.checked=!!state.fitDraw;
-fitEl.addEventListener('change',function(){ state.fitDraw=fitEl.checked; save(); panels.forEach(function(q){ q.fitSig=null; alRepaint(); }); });
 var syncDrawEl=$('#syncDraw'); syncDrawEl.checked=!!state.syncDraw;
 syncDrawEl.addEventListener('change',function(){
   var on=syncDrawEl.checked;
@@ -3407,11 +3572,13 @@ syncDrawEl.addEventListener('change',function(){
   state.syncDraw=on; sharedDraw={};
   if(vis.length){
     if(on){
-      var seen={}, all=[];
-      vis.forEach(function(q){q.drawings.forEach(function(d){var k=JSON.stringify(d); if(!seen[k]){seen[k]=1;all.push(d);}});});
-      var key=drawStoreKey(vis[0]);
-      sharedDraw[key]=all;
-      vis.forEach(function(q){q.drawKey=key;q.drawings=all;});
+      var groups={};
+      vis.forEach(function(q){
+        var k=drawStoreKey(q), g=groups[k]||(groups[k]={ps:[],all:[],seen:{}});
+        g.ps.push(q);
+        q.drawings.forEach(function(d){ var j=JSON.stringify(d); if(!g.seen[j]){ g.seen[j]=1; g.all.push(d); } });
+      });
+      Object.keys(groups).forEach(function(k){ var g=groups[k]; sharedDraw[k]=g.all; g.ps.forEach(function(q){ q.drawKey=k; q.drawings=g.all; }); });
     } else {
       vis.forEach(function(q){q.drawings=q.drawings.slice();q.drawKey=drawStoreKey(q);});
     }
@@ -3495,7 +3662,7 @@ $('#fibBtn').addEventListener('click',function(e){
 });
 document.addEventListener('click',closePops);
 window.addEventListener('resize',function(){
-  var all=panels.map(function(q){return q.pop;}).concat([$('#fibPop'),$('#colPop'),$('#mktPop'),$('#bellPop')]);
+  var all=panels.map(function(q){return q.pop;}).concat([$('#fibPop'),$('#colPop'),$('#symPop'),$('#mktPop'),$('#bellPop')]);
   all.forEach(function(pp){ if(!pp.hidden&&pp._anchor) placePop(pp,pp._anchor); });
 });
 document.addEventListener('keydown',function(e){
