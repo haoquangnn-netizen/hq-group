@@ -131,6 +131,11 @@ select{padding-right:4px}
 .rsibox,.macdbox{position:relative;flex:none;height:132px;border-top:1px solid var(--border);overflow:hidden}
 .legend,.rlegend,.mlegend{position:absolute;left:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 90px)}
 .legend{top:6px}
+.psym{white-space:nowrap}
+.sntrend{flex:none;margin-left:auto;padding:3px 9px;border:1px solid var(--border);border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--muted);cursor:default}
+.sntrend+.stat{margin-left:8px}
+.sntrend[hidden]{display:none}
+.sntrend.up{color:#26a69a;border-color:#26a69a}.sntrend.dn{color:#ef5350;border-color:#ef5350}.sntrend.sw{color:#e0a800;border-color:#e0a800}
 .rlegend,.mlegend{top:4px}
 .legend .l1{font-family:var(--mono);font-size:11.5px;white-space:normal}
 .legend .l1 b{font-family:var(--sans);font-weight:600}
@@ -480,7 +485,7 @@ var DEF_EMA=[
 function defPanel(tf,ema,sonic,vp){
   return {tf:tf,sym:'',macd:defMacd(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
-    sonic:{on:sonic,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
+    sonic:{on:sonic,trend:true,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
     vp:defVp(!!vp)};
 }
 var DEFAULTS={
@@ -899,6 +904,7 @@ function createPanel(i){
       '<select class="tf" aria-label="Khung thời gian"></select>'+
       '<button class="btn ind" type="button" title="Cài đặt chỉ báo của khung này">⚙ Chỉ báo</button>'+
       '<button class="btn vpbtn" type="button" title="Bật/tắt Volume Profile" aria-pressed="false">VP</button>'+
+      '<span class="sntrend" hidden></span>'+
       '<span class="stat"></span>'+
     '</div>'+
     '<div class="mainbox"><div class="legend"></div><canvas class="ov"></canvas></div>'+
@@ -910,8 +916,8 @@ function createPanel(i){
   var p={i:i,cfg:cfg,el:el,data:[],idx:new Map(),byTime:new Map(),drawings:[],tmp:null,dragStart:null,
     dver:0,loadId:0,arrs:{ema:[]},rsiMap:new Map(),sym:'',iv:TFMAP[cfg.tf].sec,prec:2,dpr:1,sig:null,
     ws:null,retry:null,drawKey:'',clearArmed:false,clearTimer:null};
-  p.symEl=$('.psym',el); p.symEl.setAttribute('role','button'); p.symEl.tabIndex=0; p.tfEl=$('.tf',el); p.indBtn=$('.ind',el); p.vpBtn=$('.vpbtn',el); p.statEl=$('.stat',el);
-  p.mainBox=$('.mainbox',el); p.rsiBox=$('.rsibox',el); p.macdBox=$('.macdbox',el); p.mlegend=$('.mlegend',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
+  p.symEl=$('.psym',el); p.symEl.setAttribute('role','button'); p.symEl.tabIndex=0; p.tfEl=$('.tf',el); p.indBtn=$('.ind',el); p.vpBtn=$('.vpbtn',el); p.statEl=$('.stat',el); p.trendEl=$('.sntrend',el);
+  p.mainBox=$('.mainbox',el);  p.rsiBox=$('.rsibox',el); p.macdBox=$('.macdbox',el); p.mlegend=$('.mlegend',el); p.legend=$('.legend',el); p.rlegend=$('.rlegend',el);
   p.canvas=$('.ov',el); p.ctx=p.canvas.getContext('2d'); p.pop=$('.pop',el);
 
   /* biểu đồ giá */
@@ -1038,6 +1044,7 @@ function buildPop(p){
   }
   h+='<div class="sec">Sonic R</div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="sonic.on"> Bật Sonic R</label></div>';
+  h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="sonic.trend"> Hiện xu hướng Sonic R của khung này ở hàng tiêu đề</label></div>';
   h+='<div class="row"><label class="num">Dragon (EMA High / Low / Close) <input type="number" data-k="sonic.dragon" min="2" max="500"></label><span class="sp"></span><input type="color" data-k="sonic.cDragon" aria-label="Màu Dragon"></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="sonic.fill"> Tô vùng giữa Dragon cao và thấp</label><span class="sp"></span><input type="color" data-k="sonic.cFill" aria-label="Màu vùng tô"></div>';
   h+='<div class="row"><label class="num">EMA giữa <input type="number" data-k="sonic.mid" min="2" max="500"></label><span class="sp"></span><input type="color" data-k="sonic.cMid" aria-label="Màu EMA giữa"></div>';
@@ -1093,6 +1100,7 @@ function buildPop(p){
           });
           save();
         }
+        if(k.indexOf('sonic.')===0) panels.forEach(function(q){ trendUpdate(q); });
       }
       inp.addEventListener('input',onChange);
       inp.addEventListener('change',onChange);
@@ -1720,6 +1728,7 @@ async function loadPanel(p){
   p.vol.setData(volData(p));
   recalc(p,true);
   try{ sigLoad(p); }catch(e){ if(window.console) console.error('signal',e); }
+  trendUpdate(p);
   p.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-130),to:n+10});
   loadDrawings(p);
   updateLegend(p,null); updateRsiLegend(p,null);
@@ -2349,6 +2358,45 @@ async function sigM5Load(p){
   p.m5Min=mn; p.m5Max=mx; p.m5Sym=sym;
   return true;
 }
+/* ---------- Đặc tính Sonic R theo nhiều khung (góc trên bên phải mỗi khung) ----------
+   Mỗi khung hiện trạng thái của chính khung thời gian đang chọn.
+   Tăng: giá đóng cửa trên Dragon cao (EMA High) và Dragon (EMA Close) trên EMA giữa.
+   Giảm: ngược lại, giá dưới Dragon thấp và Dragon dưới EMA giữa. Còn lại: đi ngang.
+   Tính trên nến đã đóng gần nhất của từng khung. */
+var trendCache={};
+async function trendOf(sym,tf,sc){
+  var key=sym+'|'+tf, c=trendCache[key], now=Date.now(), rows;
+  if(c&&c.pend&&c.p===sc.dragon+'/'+sc.mid) return c.pend;
+  if(c&&!c.pend&&now-c.t<60000&&c.p===sc.dragon+'/'+sc.mid) return c.v;
+  var job=(async function(){
+    rows=await (isKraken(sym)?fetchKraken(sym,tf):fetchKlines(sym,tf));
+    var k=rows.map(parseKline), n=k.length;
+    if(n<sc.mid+5) return null;
+    var cl=k.map(function(x){return x.close;}), hi=emaCalc(k.map(function(x){return x.high;}),sc.dragon),
+        lo=emaCalc(k.map(function(x){return x.low;}),sc.dragon), dm=emaCalc(cl,sc.dragon), em=emaCalc(cl,sc.mid), i=n-2;
+    if(i<1) return null;
+    if(cl[i]>hi[i]&&dm[i]>em[i]) return 'up';
+    if(cl[i]<lo[i]&&dm[i]<em[i]) return 'dn';
+    return 'sw';
+  })();
+  trendCache[key]={t:now,p:sc.dragon+'/'+sc.mid,v:null,pend:job};
+  try{ var v=await job; trendCache[key]={t:Date.now(),p:sc.dragon+'/'+sc.mid,v:v}; return v; }
+  catch(e){ trendCache[key]={t:Date.now()-45000,p:sc.dragon+'/'+sc.mid,v:null}; return null; }
+}
+async function trendUpdate(p){
+  if(!p.trendEl) return;
+  var sc=p.cfg.sonic;
+  if(!sc.trend||p.demo||!p.sym||p.el.hidden){ p.trendEl.hidden=true; return; }
+  var sym=p.sym, tf=p.cfg.tf;
+  var v=await trendOf(sym,tf,sc);
+  if(p.sym!==sym||p.cfg.tf!==tf||!sc.trend) return;
+  var T={up:['up','Tăng'],dn:['dn','Giảm'],sw:['sw','Sideway']}, t=v?T[v]:['','—'];
+  p.trendEl.className='sntrend '+t[0];
+  p.trendEl.textContent='Sonic R · '+TFMAP[tf].label+': '+t[1];
+  p.trendEl.title='Sonic R khung '+TFMAP[tf].label+': giá so với Dragon (EMA '+sc.dragon+') và EMA '+sc.mid+', tính trên nến đã đóng';
+  p.trendEl.hidden=false;
+}
+setInterval(function(){ panels.forEach(function(q){ if(!q.el.hidden) trendUpdate(q); }); },30000);
 function sigMarkers(p,list){
   if(typeof p.candle.setMarkers!=='function') return;
   var seen={}, m=[];
