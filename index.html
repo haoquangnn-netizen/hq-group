@@ -392,6 +392,20 @@ a[href*="tradingview.com"][id*="logo"],.tv-lightweight-charts a[href*="tradingvi
 .wgrid strong{display:block;color:#fff;font-size:16px}
 .wnote{color:#a49c8f;font-size:12px}
 </style>
+<style>#liqBack{position:fixed;inset:0;z-index:999;background:#0008;display:flex;align-items:center;justify-content:center;padding:8px}
+.lqBox{width:min(440px,100%);max-height:100%;overflow:auto;background:#161310;color:#eee8dc;border-radius:18px;padding:14px;font-size:13px;display:flex;flex-direction:column;gap:10px}
+.lqBox button,.lqBox select,.lqBox input[type=number]{background:#26221c;color:inherit;border:0;border-radius:10px;padding:9px;font:inherit}
+.lqHd,.lqRow{display:flex;justify-content:space-between;align-items:center;gap:10px}.lqHd{font-size:16px}
+.lqRow>select,.lqRow>.lqSeg{flex:0 1 72%;width:72%}.lqSeg{display:flex;background:#26221c;border-radius:10px}.lqSeg button{flex:1}.lqSeg button.on{background:#3a342b}
+.lqBox h4{margin:0;color:#a89f90}.lqBox .lqLink{background:none;color:#e8b830}.lqBox .lqOk{background:#e0b12c;color:#1a1408;font-weight:700;padding:10px 20px}
+.lqCard{background:#201c17;border-radius:12px;padding:12px;text-align:center;color:#a89f90}
+.lqHist{display:flex;align-items:flex-end;gap:2px;height:70px}.lqHist i{flex:1}
+.lqDual{position:relative;height:26px;margin:4px 0}.lqDual:before{content:"";position:absolute;left:0;right:0;top:9px;height:8px;border-radius:4px;background:var(--g)}
+.lqDual input{position:absolute;left:0;top:3px;width:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.lqDual input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;pointer-events:auto}
+.lqDual input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;pointer-events:auto}
+.lqTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;color:#a89f90}.lqTwo input{width:100%;box-sizing:border-box;margin-top:4px}.lqTwo b{display:block;color:#eee8dc;font-size:16px}
+.lqBox p{margin:0;color:#a89f90}</style>
 </head>
 <body>
 
@@ -1144,10 +1158,9 @@ function buildPop(p){
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="stoch.on"> Stochastic</label><span class="sp"></span><input type="color" data-k="stoch.cK" aria-label="Màu %K"><input type="color" data-k="stoch.cD" aria-label="Màu %D"></div>';
   h+='<div class="row"><label class="num">%K <input type="number" data-k="stoch.k" min="2" max="200"></label><label class="num">Làm mượt <input type="number" data-k="stoch.smooth" min="1" max="50"></label><label class="num">%D <input type="number" data-k="stoch.d" min="1" max="50"></label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="liq.on"> Bản đồ thanh lý (ước lượng)</label><span class="sp"></span><label class="num">Đậm nhạt <input type="range" data-k="liq.op" min="10" max="100" step="5"></label></div>';
-  h+='<div class="row"><label class="num">Số nến <input type="number" data-k="liq.len" min="100" max="5000" step="100"></label><label class="num">Ẩn mức yếu dưới (%) <input type="number" data-k="liq.min" min="0" max="90" step="5"></label></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="liqmap.on"> Cột thanh lý</label><span class="sp"></span><label class="num">Đậm nhạt <input type="range" data-k="liqmap.op" min="10" max="100" step="5"></label></div>';
-  h+='<div class="row"><label class="num">Nguồn <select data-k="liqmap.src"><option value="hl">Hyperliquid (vị thế thật)</option><option value="est">Ước lượng từ nến</option></select></label><label class="chkline"><input type="checkbox" data-k="liqmap.board"> Lấy ví lớn từ bảng xếp hạng (tải khoảng 40 MB mỗi ngày)</label></div>';
-  h+='<div class="row"><label class="num">Độ rộng cột (%) <input type="number" data-k="liqmap.w" min="8" max="60"></label><label class="chkline"><input type="checkbox" data-k="liqmap.line"> Đường cộng dồn</label></div>';
+  h+='<div class="row"><label class="num">Nguồn <select data-k="liqmap.src"><option value="hl">Hyperliquid (vị thế thật)</option><option value="est">Ước tính từ OI Binance</option></select></label><label class="chkline"><input type="checkbox" data-k="liqmap.board"> Lấy ví lớn từ bảng xếp hạng (tải khoảng 40 MB mỗi ngày)</label></div>';
+  h+='<div class="row"><label class="num">Độ rộng cột (px) <input type="number" data-k="liqmap.wpx" min="40" max="500" step="10"></label><label class="chkline"><input type="checkbox" data-k="liqmap.line"> Đường cộng dồn</label></div>';
   h+='<div class="sec">4 đường EMA</div>';
   for(var i=0;i<4;i++){
     h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="ema.'+i+'.on"> EMA '+(i+1)+'</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="ema.'+i+'.period" min="1" max="500"></label><input type="color" data-k="ema.'+i+'.color" aria-label="Màu EMA '+(i+1)+'"></div>';
@@ -1332,62 +1345,146 @@ function updateStochLegend(p,time){
   function v(x){ return (x===null||x===undefined)?'–':x.toFixed(2); }
   p.slegend.innerHTML='Stoch '+c.k+' '+c.smooth+' '+c.d+'  <b style="color:'+c.cK+'">'+v(A.k[i])+'</b> <b style="color:'+c.cD+'">'+v(A.d[i])+'</b>';
 }
-function defLiq(){ return {on:false,len:1500,min:15,op:60}; }
-function defLiqMap(){ return {on:false,op:70,w:25,line:true,src:'hl',board:window.innerWidth>900&&!('ontouchstart' in window)}; }
+function defLiq(){ return {on:false,op:80,unit:'usd',pal:'magma',lo:0,hi:0}; }
+function defLiqMap(){ return {on:false,op:70,wpx:160,line:true,src:'hl',board:window.innerWidth>900&&!('ontouchstart' in window)}; }
 function lqcfg(p){ var d=defLiq(), c=p.cfg.liq; if(!c||typeof c!=='object') c=p.cfg.liq={}; for(var k in d) if(c[k]===undefined) c[k]=d[k];
   var m=p.cfg.liqmap, dm=defLiqMap(); if(!m||typeof m!=='object') m=p.cfg.liqmap={}; for(var j in dm) if(m[j]===undefined) m[j]=dm[j]; return c; }
 /* ---------- Liquidation Heatmap (ƯỚC LƯỢNG) ----------
    Giả định khối lượng mỗi nến mở vị thế ở giá trung bình nến, chia theo đòn bẩy 10x/25x/50x/100x.
    Mức thanh lý được giữ lại cho tới khi giá quét qua. Không phải số liệu vị thế thật của sàn. */
 var LIQ_LEV=[[10,0.3],[25,0.3],[50,0.25],[100,0.15]];
+var LIQ_PAL={magma:['#1b0c41','#4f127b','#b5367a','#fb8761','#fcfdbf'],viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],classic:['#3b1f6b','#2b4f8c','#1f8a8c','#46b95c','#f4ea3a']};
+var LIQ_PN={magma:'Magma',viridis:'Viridis',classic:'Cổ điển'};
+/* ---------- Open Interest Binance Futures ---------- */
+var OI={};
+function oiPeriod(p){
+  var d=p.data, s=d.length>1?d[d.length-1].time-d[d.length-2].time:3600;
+  return s<900?'5m':s<1800?'15m':s<3600?'30m':s<7200?'1h':s<14400?'2h':s<21600?'4h':s<43200?'6h':s<86400?'12h':'1d';
+}
+function oiGet(p){
+  var base=wBase(p.sym), per=oiPeriod(p), key=base+'|'+per, o=OI[key]||(OI[key]={rows:[],t:0,busy:false,err:'',ver:0});
+  if(!o.busy&&Date.now()-o.t>60000){
+    o.busy=true;
+    var k=/^(PEPE|SHIB|BONK|FLOKI|LUNC)$/.test(base)?'1000'+base:base, all=[];
+    var page=function(end,n){
+      return fetch('https://fapi.binance.com/futures/data/openInterestHist?symbol='+k+'USDT&period='+per+'&limit=500'+(end?'&endTime='+end:''))
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ all=j.concat(all); if(n>1&&j.length===500) return page(j[0].timestamp-1,n-1).catch(function(){}); });
+    };
+    page(0,4).then(function(){ o.rows=all; o.err=''; }).catch(function(e){ o.err=String(e.message||e); })
+    .then(function(){ o.busy=false; o.t=Date.now(); o.ver++; wRepaint(); });
+  }
+  return o;
+}
+/* Mỗi lần OI tăng coi là vị thế mới mở ở giá nến đó, chia đều long/short theo đòn bẩy */
 function liqCalc(p){
-  var d=p.data, n=d.length, last=d[n-1], c=p.cfg.liq, len=Math.max(100,Math.min(5000,c.len|0));
-  var sig=[p.sym,p.cfg.tf,n,d[0].time,last.time,last.high,last.low,len].join('|');
+  var d=p.data, n=d.length, last=d[n-1], o=oiGet(p);
+  var sig=[p.sym,p.cfg.tf,n,d[0].time,last.time,last.high,last.low,o.ver].join('|');
   if(p.lq&&p.lq.sig===sig) return p.lq;
-  var i0=Math.max(0,n-len), lo=Infinity, hi=-Infinity, i;
+  var add=new Array(n).fill(0), lo=Infinity, hi=-Infinity, i, j=0, i0=-1;
+  for(var r=1;r<o.rows.length;r++){
+    var a=o.rows[r-1], b=o.rows[r], dq=+b.sumOpenInterest-+a.sumOpenInterest;
+    var t=Math.floor(a.timestamp/1000)+TZ;
+    if(t<d[0].time) continue;
+    while(j<n-1&&d[j+1].time<=t) j++;
+    if(i0<0) i0=j;
+    if(dq>0) add[j]+=dq*(+b.sumOpenInterestValue/+b.sumOpenInterest);
+  }
+  if(i0<0) i0=n;
   for(i=i0;i<n;i++){ if(d[i].low<lo) lo=d[i].low; if(d[i].high>hi) hi=d[i].high; }
-  var step=Math.max((hi-lo)/220,last.close*0.0005), live={}, segs=[];
-  function close(k,to){ var g=live[k]; if(to>g.from) segs.push([g.price,g.from,to,g.w]); }
+  var step=Math.max((hi-lo)/220||0,last.close*0.0005), live={}, segs=[];
+  function close(k,to){ var g=live[k]; if(to>g.from) segs.push([g.price,g.from,to,g.sum]); }
   for(i=i0;i<n;i++){
-    var b=d[i];
-    /* mức bị giá quét qua thì kết thúc */
-    Object.keys(live).forEach(function(k){ var g=live[k]; if(g.long?b.low<=g.price:b.high>=g.price){ close(k,i); delete live[k]; } });
-    if(i===n-1) break;
-    var entry=(b.high+b.low+b.close)/3, val=(b.volume||0)*entry;
-    if(!(val>0)) continue;
+    var c=d[i];
+    Object.keys(live).forEach(function(k){ var g=live[k]; if(g.long?c.low<=g.price:c.high>=g.price){ close(k,i); delete live[k]; } });
+    if(!add[i]||i===n-1) continue;
+    var entry=(c.high+c.low+c.close)/3;
     LIQ_LEV.forEach(function(L){
       [true,false].forEach(function(isLong){
-        var price=entry*(isLong?1-1/L[0]+0.005:1+1/L[0]-0.005), bin=Math.round(price/step), k=(isLong?'l':'s')+bin, g=live[k];
-        if(!g){ live[k]={price:bin*step,long:isLong,from:i+1,w:val*L[1]/2,sum:val*L[1]/2}; return; }
-        g.sum+=val*L[1]/2;
-        if(g.sum>g.w*1.35){ close(k,i+1); g.from=i+1; g.w=g.sum; }
+        var price=entry*(isLong?1-1/L[0]+0.005:1+1/L[0]-0.005), bin=Math.round(price/step), k=(isLong?'l':'s')+bin, g=live[k], v=add[i]*L[1];
+        if(!g){ live[k]={price:bin*step,long:isLong,from:i+1,sum:v}; return; }
+        close(k,i+1); g.from=i+1; g.sum+=v;
       });
     });
   }
   Object.keys(live).forEach(function(k){ var g=live[k]; segs.push([g.price,g.from,n+3,g.sum]); });
-  var ws=segs.map(function(x){ return x[3]; }).sort(function(a,b){ return a-b; });
-  var ref=ws.length?ws[Math.floor(ws.length*0.98)]:1;
-  p.lq={sig:sig,segs:segs,step:step,ref:ref||1};
+  p.lq={sig:sig,segs:segs,step:step};
   return p.lq;
 }
-var LIQ_COL=['#3b1f6b','#2b4f8c','#1f8a8c','#46b95c','#f4ea3a'];
+function liqColor(pal,q){
+  var c=LIQ_PAL[pal]||LIQ_PAL.magma, x=q*(c.length-1), i=Math.min(c.length-2,Math.floor(x)), f=x-i;
+  function h(s,k){ return parseInt(s.substr(1+2*k,2),16); }
+  return 'rgb('+[0,1,2].map(function(k){ return Math.round(h(c[i],k)*(1-f)+h(c[i+1],k)*f); })+')';
+}
 function paintLiq(p,ctx){
-  if(!p.cfg.liq||!p.cfg.liq.on||!p.data.length||!wBase(p.sym)) return;
+  var c=p.cfg.liq;
+  if(!c||!c.on||!p.data.length||!wBase(p.sym)) return;
   var Q=liqCalc(p), ts=p.main.timeScale(), r=ts.getVisibleLogicalRange(); if(!r) return;
-  var plotW=plotWidth(p), min=Math.max(0,Math.min(90,+p.cfg.liq.min||0))/100;
-  ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,p.mainBox.clientHeight); ctx.clip();
-  Q.segs.forEach(function(g){
-    var q=Math.min(1,g[3]/Q.ref); if(q<min||g[2]<r.from||g[1]>r.to) return;
+  var plotW=plotWidth(p), H=p.mainBox.clientHeight, seen=[], max=0, min=Infinity;
+  Q.segs.forEach(function(g){ if(g[2]<r.from||g[1]>r.to) return; var y=toY(p,g[0]); if(y===null||y<0||y>H) return; seen.push(g); if(g[3]>max) max=g[3]; if(g[3]<min) min=g[3]; });
+  p.liqSeen={v:seen.map(function(g){return g[3];}),max:max,min:seen.length?min:0};
+  var lo=+c.lo||0, top=+c.hi>0?+c.hi:max;
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,H); ctx.clip();
+  seen.forEach(function(g){
+    if(g[3]<lo) return;
+    var q=Math.sqrt(Math.min(1,g[3]/(top||1)));
     var x0=ts.logicalToCoordinate(g[1]), x1=ts.logicalToCoordinate(g[2]);
     if(x0===null) x0=0;
     if(x1===null) x1=plotW;
     var y=toY(p,g[0]), y2=toY(p,g[0]+Q.step); if(y===null||y2===null) return;
     var h=Math.max(1.5,Math.abs(y-y2));
-    ctx.globalAlpha=Math.min(1,(0.45+0.55*q)*(Math.max(5,+p.cfg.liq.op||60)/100));
-    ctx.fillStyle=LIQ_COL[Math.min(4,Math.floor(Math.sqrt(q)*5))];
+    ctx.globalAlpha=Math.min(1,(0.5+0.5*q)*(Math.max(5,+c.op||80)/100));
+    ctx.fillStyle=liqColor(c.pal,q);
     ctx.fillRect(x0,y-h/2,Math.max(1,x1-x0),h);
   });
+  var o=oiGet(p);
+  if(o.err||!o.rows.length){ ctx.globalAlpha=1; ctx.fillStyle=cssv('--muted'); ctx.font='10px system-ui'; ctx.fillText(o.err?'Không tải được OI Binance Futures: '+o.err:'Đang tải Open Interest…',8,H-40); }
   ctx.restore();
+}
+/* ---------- Bảng cài đặt Bản đồ thanh lý ---------- */
+function liqPanel(p){
+  var c=p.cfg.liq, base=wBase(p.sym)||'', px=p.data.length?p.data[p.data.length-1].close:1;
+  var el=document.createElement('div'); el.id='liqBack';
+  document.body.appendChild(el);
+  function seen(){ return p.liqSeen||{v:[],max:0,min:0}; }
+  function money(v){ return c.unit==='coin'?(v/px>=1000?wShort(v/px):(v/px).toFixed(2))+' '+base:wShort(v)+' $'; }
+  function hist(){
+    var s=seen(), b=new Array(40).fill(0), m=s.max||1;
+    s.v.forEach(function(v){ b[Math.min(39,Math.floor(Math.sqrt(v/m)*40))]++; });
+    var t=Math.sqrt(Math.max.apply(null,b))||1;
+    return b.map(function(n,i){ return '<i style="height:'+(Math.sqrt(n)/t*100)+'%;background:'+liqColor(c.pal,i/39)+'"></i>'; }).join('');
+  }
+  function apply(){ save(); wRepaint(); }
+  function draw(){
+    var s=seen(), m=s.max||1, hi=+c.hi>0?+c.hi:m, grad='linear-gradient(90deg,'+(LIQ_PAL[c.pal]||LIQ_PAL.magma).join()+')';
+    el.innerHTML='<div class="lqBox"><div class="lqHd"><b>Bản đồ thanh lý · '+base+'</b><button data-a="x">✕</button></div>'+
+    '<div class="lqRow"><span>Nguồn</span><b>Ước tính từ OI Binance Futures</b></div>'+
+    '<div class="lqRow"><span>Đơn vị</span><div class="lqSeg"><button data-u="usd" class="'+(c.unit!=='coin'?'on':'')+'">USD</button><button data-u="coin" class="'+(c.unit==='coin'?'on':'')+'">'+base+'</button></div></div>'+
+    '<div class="lqRow"><span>Dải màu</span><select data-f="pal">'+Object.keys(LIQ_PN).map(function(k){ return '<option value="'+k+'"'+(c.pal===k?' selected':'')+'>'+LIQ_PN[k]+'</option>'; }).join('')+'</select></div>'+
+    '<div class="lqRow"><h4>ĐỘ NHẠY</h4><button class="lqLink" data-a="reset">↺ Đặt lại</button></div>'+
+    '<div class="lqCard"><div class="lqHist">'+hist()+'</div><div class="lqDual" style="--g:'+grad+'"><input type="range" data-s="lo" aria-label="Ngưỡng" max="1000" value="'+Math.round(Math.min(1,c.lo/m)*1000)+'"><input type="range" data-s="hi" aria-label="Sáng nhất" max="1000" value="'+Math.round(Math.min(1,hi/m)*1000)+'"></div><div class="lqRow"><b>'+money(+c.lo||0)+'</b><b>'+money(hi)+'</b></div><small>Ngưỡng · kéo để chỉnh · Sáng nhất</small></div>'+
+    '<div class="lqSeg lqFull"><button data-p="high">Cao</button><button data-p="mid">Vừa</button><button data-p="low">Thấp</button></div>'+
+    '<h4>CƯỜNG ĐỘ (USD)</h4><div class="lqTwo"><label>Ngưỡng<input type="number" data-f="lo" min="0" value="'+Math.round(+c.lo||0)+'"></label><label>Sáng nhất<input type="number" data-f="hi" min="0" value="'+Math.round(hi)+'"></label></div>'+
+    '<div class="lqTwo"><div>Nhỏ nhất đang thấy<b>'+money(s.min)+'</b></div><div>Lớn nhất đang thấy<b>'+money(s.max)+'</b></div></div>'+
+    '<p>Ước tính từ Open Interest (đòn bẩy 10x – 100x), không phải lệnh thật. Số tiền theo vùng đang xem. Binance chỉ lưu OI 30 ngày.</p>'+
+    '<div class="lqRow"><small>Đổi gì là áp và lưu ngay.</small><button class="lqOk" data-a="x">Xong</button></div></div>';
+  }
+  el.onclick=function(e){
+    var t=e.target.closest('button'); if(e.target===el||(t&&t.dataset.a==='x')){ el.remove(); return; }
+    if(!t) return;
+    var d=t.dataset, m=seen().max;
+    if(d.u) c.unit=d.u;
+    else if(d.a==='reset'){ c.lo=0; c.hi=0; }
+    else if(d.p){ c.lo=Math.round(m*{high:0,mid:0.08,low:0.25}[d.p]); c.hi=Math.round(m*{high:0.4,mid:0.7,low:1}[d.p]); }
+    apply(); draw();
+  };
+  el.onchange=function(e){
+    var d=e.target.dataset, v=e.target.value, m=seen().max;
+    if(d.s) c[d.s]=Math.round(m*v/1000); else if(d.f) c[d.f]=d.f==='pal'?v:Math.max(0,+v||0); else return;
+    if(c.hi>0&&c.lo>c.hi) c.lo=c.hi;
+    apply(); draw();
+  };
+  draw(); setTimeout(function(){ if(el.isConnected) draw(); },1500);
 }
 /* Cột thanh lý: cộng các mức ước lượng còn chưa bị quét theo từng bậc giá */
 function paintLiqMap(p,ctx){
@@ -1407,7 +1504,7 @@ function paintLiqMap(p,ctx){
     rows=Object.keys(bins).map(function(k){ return [k*Q.step,bins[k]]; }).sort(function(x,y){ return x[0]-y[0]; });
   }
   if(!(max>0)) return;
-  var plotW=plotWidth(p), W=plotW*Math.max(8,Math.min(60,+m.w||25))/100, a=Math.max(5,Math.min(100,+m.op||70))/100;
+  var plotW=plotWidth(p), W=Math.min(plotW*0.7,Math.max(40,Math.min(500,+m.wpx||160))), a=Math.max(5,Math.min(100,+m.op||70))/100;
   ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,p.mainBox.clientHeight); ctx.clip(); ctx.globalAlpha=a;
   rows.forEach(function(r){
     var y=toY(p,r[0]), y2=toY(p,r[0]+Q.step); if(y===null||y2===null) return;
@@ -3739,9 +3836,9 @@ var IND=[
   {k:'stoch',name:'Stochastic',tog:'stoch.on',pre:['stoch.'],on:function(c){return !!(c.stoch&&c.stoch.on);},
     desc:function(c){ return 'Stochastic Oscillator · %K '+c.stoch.k+' · làm mượt '+c.stoch.smooth+' · %D '+c.stoch.d; }},
   {k:'liq',name:'Bản đồ thanh lý',tog:'liq.on',pre:['liq.'],on:function(c){return !!(c.liq&&c.liq.on);},
-    desc:function(c){ return 'Liquidation Heatmap (ước lượng) · '+c.liq.len+' nến · đòn bẩy 10x đến 100x'; }},
+    desc:function(c){ return 'Ước tính từ OI Binance · '+(LIQ_PN[c.liq.pal]||'Magma'); }},
   {k:'liqmap',name:'Cột thanh lý',tog:'liqmap.on',pre:['liqmap.'],on:function(c){return !!(c.liqmap&&c.liqmap.on);},
-    desc:function(c){ return 'Liquidation Map · '+(c.liqmap.src==='hl'?'Hyperliquid':'ước lượng')+' · đậm '+c.liqmap.op+'%'; }},
+    desc:function(c){ return 'Độ rộng cột '+(c.liqmap.wpx||160)+' · '+(c.liqmap.src==='hl'?'Hyperliquid (vị thế thật)':'Ước tính từ OI'); }},
   {k:'vol',name:'Khối lượng',tog:'vol',pre:['vol','volUp','volDn'],on:function(c){return !!c.vol;},
     desc:function(c){ return 'Volume · màu tăng/giảm theo nến'; }},
   {k:'walls',name:'Tường mua/bán',pre:[],on:function(){return !!WC.on;},
@@ -3770,7 +3867,7 @@ function indBox(){
       if(a==='eye'){ indToggle(indP,ind,!ind.on(indP.cfg)); }
       else if(a==='del'){ indToggle(indP,ind,false); indShown.delete(ind.k); }
       else if(a==='add'){ indToggle(indP,ind,true); indShown.add(ind.k); indTab='on'; }
-      else if(a==='gear'){ if(ind.k==='walls'){ indClose(); wClose(); wOpen(); } else indSettings(ind); return; }
+      else if(a==='gear'){ if(ind.k==='walls'){ indClose(); wClose(); wOpen(); } else if(ind.k==='liq'){ var lp=indP; lqcfg(lp); indClose(); liqPanel(lp); } else indSettings(ind); return; }
       indRender();
     }
     else if(t.classList.contains('indMore')){ indSettings(null); }
