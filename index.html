@@ -513,20 +513,36 @@ var LIB_URLS=[
   'https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js'
 ];
 
-function loadScript(src){
+/* cors=true để trình duyệt cho biết nội dung lỗi thật thay vì "Script error." */
+function loadScript(src,cors){
   return new Promise(function(res,rej){
     var s=document.createElement('script');
+    if(cors) s.crossOrigin='anonymous';
     s.src=src; s.onload=function(){res();}; s.onerror=function(){rej(new Error('load'));};
     document.head.appendChild(s);
   });
 }
+/* Lỗi phát sinh khi chạy: hiện ngay trên màn hình để chụp lại được */
+var errSeen={};
+function showErr(msg){
+  if(errSeen[msg]||Object.keys(errSeen).length>=3) return; errSeen[msg]=1;
+  var box=document.getElementById('toasts'); if(!box) return;
+  var t=document.createElement('div'); t.className='toast'; t.textContent='Lỗi app (chụp gửi lại): '+msg;
+  t.addEventListener('click',function(){ t.remove(); }); box.appendChild(t);
+}
+window.addEventListener('error',function(e){
+  if(!e.message) return;
+  var st=e.error&&e.error.stack?String(e.error.stack).split('\n').slice(0,4).join(' | '):(e.filename||'')+':'+e.lineno;
+  showErr(e.message+' · '+st.slice(0,300));
+});
+window.addEventListener('unhandledrejection',function(e){ var r=e.reason; showErr(String(r&&r.message||r).slice(0,200)); });
 function fatal(){
   var d=document.createElement('div');
   d.className='fatal';
   d.innerHTML='<h2>Không tải được thư viện biểu đồ</h2><p>Trang cần tải Lightweight Charts từ cdnjs hoặc unpkg. Kiểm tra kết nối mạng hoặc trình chặn quảng cáo rồi tải lại trang.</p>';
   document.body.appendChild(d);
 }
-loadScript(LIB_URLS[0]).catch(function(){return loadScript(LIB_URLS[1]);}).then(function(){return true;},function(){return false;}).then(function(ok){
+loadScript(LIB_URLS[0],true).catch(function(){return loadScript(LIB_URLS[1],true);}).catch(function(){return loadScript(LIB_URLS[0]);}).then(function(){return true;},function(){return false;}).then(function(ok){
   if(ok) boot(); else fatal();
 });
 
@@ -557,7 +573,7 @@ var DEF_EMA=[
   {on:true,period:100,color:'#ff8a65'}
 ];
 function defPanel(tf,ema,sonic,vp){
-  return {tf:tf,sym:'',ctype:'candle',macd:defMacd(),stoch:defStoch(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
+  return {tf:tf,sym:'',ctype:'candle',macd:defMacd(),stoch:defStoch(),liq:defLiq(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
     sonic:{on:sonic,trend:true,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
     vp:defVp(!!vp)};
@@ -969,7 +985,7 @@ function fromXY(p,x,y){
 
 
 function createPanel(i){
-  var cfg=state.panels[i]; mcfg({cfg:cfg}); stcfg({cfg:cfg});
+  var cfg=state.panels[i]; mcfg({cfg:cfg}); stcfg({cfg:cfg}); lqcfg({cfg:cfg});
   var el=document.createElement('section');
   el.className='panel';
   el.innerHTML=
@@ -1127,6 +1143,11 @@ function buildPop(p){
   h+='<div class="row"><span class="mut">Màu MACD, tín hiệu, cột</span><span class="sp"></span><input type="color" data-k="macd.cMacd" aria-label="Màu đường MACD"><input type="color" data-k="macd.cSig" aria-label="Màu đường tín hiệu"><input type="color" data-k="macd.cUp" aria-label="Màu cột dương"><input type="color" data-k="macd.cDn" aria-label="Màu cột âm"></div>';
   h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="stoch.on"> Stochastic</label><span class="sp"></span><input type="color" data-k="stoch.cK" aria-label="Màu %K"><input type="color" data-k="stoch.cD" aria-label="Màu %D"></div>';
   h+='<div class="row"><label class="num">%K <input type="number" data-k="stoch.k" min="2" max="200"></label><label class="num">Làm mượt <input type="number" data-k="stoch.smooth" min="1" max="50"></label><label class="num">%D <input type="number" data-k="stoch.d" min="1" max="50"></label></div>';
+  h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="liq.on"> Bản đồ thanh lý (ước lượng)</label><span class="sp"></span><label class="num">Đậm nhạt <input type="range" data-k="liq.op" min="10" max="100" step="5"></label></div>';
+  h+='<div class="row"><label class="num">Số nến <input type="number" data-k="liq.len" min="100" max="5000" step="100"></label><label class="num">Ẩn mức yếu dưới (%) <input type="number" data-k="liq.min" min="0" max="90" step="5"></label></div>';
+  h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="liqmap.on"> Cột thanh lý</label><span class="sp"></span><label class="num">Đậm nhạt <input type="range" data-k="liqmap.op" min="10" max="100" step="5"></label></div>';
+  h+='<div class="row"><label class="num">Nguồn <select data-k="liqmap.src"><option value="hl">Hyperliquid (vị thế thật)</option><option value="est">Ước lượng từ nến</option></select></label><label class="chkline"><input type="checkbox" data-k="liqmap.board"> Lấy ví lớn từ bảng xếp hạng (tải khoảng 40 MB mỗi ngày)</label></div>';
+  h+='<div class="row"><label class="num">Độ rộng cột (%) <input type="number" data-k="liqmap.w" min="8" max="60"></label><label class="chkline"><input type="checkbox" data-k="liqmap.line"> Đường cộng dồn</label></div>';
   h+='<div class="sec">4 đường EMA</div>';
   for(var i=0;i<4;i++){
     h+='<div class="row"><label class="chkline"><input type="checkbox" data-k="ema.'+i+'.on"> EMA '+(i+1)+'</label><span class="sp"></span><label class="num">Chu kỳ <input type="number" data-k="ema.'+i+'.period" min="1" max="500"></label><input type="color" data-k="ema.'+i+'.color" aria-label="Màu EMA '+(i+1)+'"></div>';
@@ -1173,14 +1194,15 @@ function buildPop(p){
         else if(inp.type==='number'){
           nv=(String(inp.step).indexOf('.')>=0)?parseFloat(inp.value):parseInt(inp.value,10);
           if(!(nv>=+inp.min&&nv<=+inp.max)) return;
-        } else nv=inp.value;
+        } else if(inp.type==='range') nv=+inp.value;
+        else nv=inp.value;
         setPath(p.cfg,k,nv); save();
         applyStyle(p); recalc(p,true); updateLegend(p,null); updateRsiLegend(p,null);
         if(inp.type==='checkbox'&&state.syncInd){
           panels.forEach(function(q){ if(q!==p) syncToggle(q,k,nv); });
           save();
         }
-        if(inp.type==='color'&&state.syncColors){
+        if((inp.type==='color'||inp.type==='range')&&state.syncColors){
           panels.forEach(function(q){
             if(q===p) return;
             setPath(q.cfg,k,nv);
@@ -1283,6 +1305,7 @@ function applyStyle(p){
   p.stK.applyOptions({color:st.cK}); p.stD.applyOptions({color:st.cD});
   p.stochBox.hidden=!st.on;
   if(st.on&&stWas) keepRange(p,p.stoch,p.stochBox);
+  lqcfg(p); p.lq=null; p.dver++; p.sig=null; if(p.bandPrim) p.bandPrim.ping();
 }
 
 /* ---------- Tính và vẽ chỉ báo ---------- */
@@ -1308,6 +1331,182 @@ function updateStochLegend(p,time){
   var i=(time!==null&&p.idx.has(time))?p.idx.get(time):p.data.length-1;
   function v(x){ return (x===null||x===undefined)?'–':x.toFixed(2); }
   p.slegend.innerHTML='Stoch '+c.k+' '+c.smooth+' '+c.d+'  <b style="color:'+c.cK+'">'+v(A.k[i])+'</b> <b style="color:'+c.cD+'">'+v(A.d[i])+'</b>';
+}
+function defLiq(){ return {on:false,len:1500,min:15,op:60}; }
+function defLiqMap(){ return {on:false,op:70,w:25,line:true,src:'hl',board:window.innerWidth>900&&!('ontouchstart' in window)}; }
+function lqcfg(p){ var d=defLiq(), c=p.cfg.liq; if(!c||typeof c!=='object') c=p.cfg.liq={}; for(var k in d) if(c[k]===undefined) c[k]=d[k];
+  var m=p.cfg.liqmap, dm=defLiqMap(); if(!m||typeof m!=='object') m=p.cfg.liqmap={}; for(var j in dm) if(m[j]===undefined) m[j]=dm[j]; return c; }
+/* ---------- Liquidation Heatmap (ƯỚC LƯỢNG) ----------
+   Giả định khối lượng mỗi nến mở vị thế ở giá trung bình nến, chia theo đòn bẩy 10x/25x/50x/100x.
+   Mức thanh lý được giữ lại cho tới khi giá quét qua. Không phải số liệu vị thế thật của sàn. */
+var LIQ_LEV=[[10,0.3],[25,0.3],[50,0.25],[100,0.15]];
+function liqCalc(p){
+  var d=p.data, n=d.length, last=d[n-1], c=p.cfg.liq, len=Math.max(100,Math.min(5000,c.len|0));
+  var sig=[p.sym,p.cfg.tf,n,d[0].time,last.time,last.high,last.low,len].join('|');
+  if(p.lq&&p.lq.sig===sig) return p.lq;
+  var i0=Math.max(0,n-len), lo=Infinity, hi=-Infinity, i;
+  for(i=i0;i<n;i++){ if(d[i].low<lo) lo=d[i].low; if(d[i].high>hi) hi=d[i].high; }
+  var step=Math.max((hi-lo)/220,last.close*0.0005), live={}, segs=[];
+  function close(k,to){ var g=live[k]; if(to>g.from) segs.push([g.price,g.from,to,g.w]); }
+  for(i=i0;i<n;i++){
+    var b=d[i];
+    /* mức bị giá quét qua thì kết thúc */
+    Object.keys(live).forEach(function(k){ var g=live[k]; if(g.long?b.low<=g.price:b.high>=g.price){ close(k,i); delete live[k]; } });
+    if(i===n-1) break;
+    var entry=(b.high+b.low+b.close)/3, val=(b.volume||0)*entry;
+    if(!(val>0)) continue;
+    LIQ_LEV.forEach(function(L){
+      [true,false].forEach(function(isLong){
+        var price=entry*(isLong?1-1/L[0]+0.005:1+1/L[0]-0.005), bin=Math.round(price/step), k=(isLong?'l':'s')+bin, g=live[k];
+        if(!g){ live[k]={price:bin*step,long:isLong,from:i+1,w:val*L[1]/2,sum:val*L[1]/2}; return; }
+        g.sum+=val*L[1]/2;
+        if(g.sum>g.w*1.35){ close(k,i+1); g.from=i+1; g.w=g.sum; }
+      });
+    });
+  }
+  Object.keys(live).forEach(function(k){ var g=live[k]; segs.push([g.price,g.from,n+3,g.sum]); });
+  var ws=segs.map(function(x){ return x[3]; }).sort(function(a,b){ return a-b; });
+  var ref=ws.length?ws[Math.floor(ws.length*0.98)]:1;
+  p.lq={sig:sig,segs:segs,step:step,ref:ref||1};
+  return p.lq;
+}
+var LIQ_COL=['#3b1f6b','#2b4f8c','#1f8a8c','#46b95c','#f4ea3a'];
+function paintLiq(p,ctx){
+  if(!p.cfg.liq||!p.cfg.liq.on||!p.data.length||!wBase(p.sym)) return;
+  var Q=liqCalc(p), ts=p.main.timeScale(), r=ts.getVisibleLogicalRange(); if(!r) return;
+  var plotW=plotWidth(p), min=Math.max(0,Math.min(90,+p.cfg.liq.min||0))/100;
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,p.mainBox.clientHeight); ctx.clip();
+  Q.segs.forEach(function(g){
+    var q=Math.min(1,g[3]/Q.ref); if(q<min||g[2]<r.from||g[1]>r.to) return;
+    var x0=ts.logicalToCoordinate(g[1]), x1=ts.logicalToCoordinate(g[2]);
+    if(x0===null) x0=0;
+    if(x1===null) x1=plotW;
+    var y=toY(p,g[0]), y2=toY(p,g[0]+Q.step); if(y===null||y2===null) return;
+    var h=Math.max(1.5,Math.abs(y-y2));
+    ctx.globalAlpha=Math.min(1,(0.45+0.55*q)*(Math.max(5,+p.cfg.liq.op||60)/100));
+    ctx.fillStyle=LIQ_COL[Math.min(4,Math.floor(Math.sqrt(q)*5))];
+    ctx.fillRect(x0,y-h/2,Math.max(1,x1-x0),h);
+  });
+  ctx.restore();
+}
+/* Cột thanh lý: cộng các mức ước lượng còn chưa bị quét theo từng bậc giá */
+function paintLiqMap(p,ctx){
+  var m=p.cfg.liqmap;
+  if(!m||!m.on||!p.data.length||!wBase(p.sym)) return;
+  var mid=p.data[p.data.length-1].close, hl=m.src==='hl', Q, rows, max=0;
+  if(hl){
+    var H=hlRows(p.sym,mid); Q={step:H.step}; rows=H.rows; max=H.max;
+    ctx.save(); ctx.font='10px Inter, system-ui, sans-serif'; ctx.fillStyle=cssv('--muted'); ctx.textBaseline='bottom';
+    var wallets=Object.keys(HL.pos).length;
+    ctx.fillText('Hyperliquid: '+H.n+' vị thế từ '+wallets+' ví · long '+wShort(H.long)+' $ · short '+wShort(H.short)+' $'+(HL.boardState==='load'?' · đang tải bảng xếp hạng':'')+(HL.err?' · lỗi '+HL.err:''),
+      8,p.mainBox.clientHeight-(p.main.timeScale().height()||26)-4);
+    ctx.restore();
+  } else {
+    Q=liqCalc(p); var end=p.data.length+3, bins={};
+    Q.segs.forEach(function(g){ if(g[2]!==end) return; var k=Math.round(g[0]/Q.step); bins[k]=(bins[k]||0)+g[3]; if(bins[k]>max) max=bins[k]; });
+    rows=Object.keys(bins).map(function(k){ return [k*Q.step,bins[k]]; }).sort(function(x,y){ return x[0]-y[0]; });
+  }
+  if(!(max>0)) return;
+  var plotW=plotWidth(p), W=plotW*Math.max(8,Math.min(60,+m.w||25))/100, a=Math.max(5,Math.min(100,+m.op||70))/100;
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,p.mainBox.clientHeight); ctx.clip(); ctx.globalAlpha=a;
+  rows.forEach(function(r){
+    var y=toY(p,r[0]), y2=toY(p,r[0]+Q.step); if(y===null||y2===null) return;
+    var h=Math.max(1.5,Math.abs(y-y2)-0.5), len=W*r[1]/max;
+    ctx.fillStyle=r[0]>mid?'#ef5350':'#26a69a'; ctx.fillRect(plotW-len,y-h/2,len,h);
+  });
+  if(m.line){
+    /* đường cộng dồn tính từ giá hiện tại ra hai phía */
+    [rows.filter(function(r){return r[0]>mid;}),rows.filter(function(r){return r[0]<=mid;}).reverse()].forEach(function(side,i){
+      var total=side.reduce(function(t,r){return t+r[1];},0), sum=0, on=false;
+      if(!(total>0)) return;
+      ctx.beginPath();
+      side.forEach(function(r){ sum+=r[1]; var y=toY(p,r[0]); if(y===null) return; var x=plotW-W*sum/total; if(on) ctx.lineTo(x,y); else ctx.moveTo(x,y); on=true; });
+      ctx.strokeStyle=i?'#26a69a':'#ef5350'; ctx.lineWidth=1.5; ctx.stroke();
+    });
+  }
+  ctx.restore();
+}
+/* ---------- Hyperliquid: vị thế thật của các ví đã gom được ----------
+   Sàn chỉ cho hỏi từng ví, nên đây là MẪU: ví vừa khớp lệnh + ví lớn trên bảng xếp hạng. */
+var HL={api:'https://api.hyperliquid.xyz/info',ws:'wss://api.hyperliquid.xyz/ws',board:'https://stats-data.hyperliquid.xyz/Mainnet/leaderboard',
+  addr:new Set(),queue:[],pos:{},sock:null,subs:{},wait:0,busy:0,boardState:'',err:'',ver:0};
+var HL_MAX=2000;
+function hlCoin(sym){ var b=wBase(sym); if(!b) return null; return /^(PEPE|SHIB|BONK|FLOKI|NEIRO|LUNC)$/.test(b)?{c:'k'+b,div:1000}:{c:b,div:1}; }
+function hlPanels(){ return panels.filter(function(p){ var m=p.cfg.liqmap; return !p.el.hidden&&m&&m.on&&m.src==='hl'&&hlCoin(p.sym); }); }
+function hlAdd(a,front){
+  if(!/^0x[0-9a-fA-F]{40}$/.test(a)||HL.addr.has(a)||/^0x0{40}$/.test(a)) return;
+  if(HL.addr.size>=HL_MAX) return;
+  HL.addr.add(a); if(front) HL.queue.unshift(a); else HL.queue.push(a);
+}
+function hlBoard(){
+  if(HL.boardState) return;
+  var saved=null; try{ saved=JSON.parse(localStorage.getItem('hq.hlboard')); }catch(e){}
+  if(saved&&Date.now()-saved.t<86400000){ HL.boardState='ok'; saved.a.forEach(function(a){ hlAdd(a,true); }); return; }
+  HL.boardState='load';
+  fetch(HL.board).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){
+    var top=(j.leaderboardRows||[]).slice().sort(function(a,b){ return +b.accountValue-+a.accountValue; }).slice(0,800).map(function(x){ return x.ethAddress; });
+    HL.boardState='ok'; top.forEach(function(a){ hlAdd(a,true); });
+    try{ localStorage.setItem('hq.hlboard',JSON.stringify({t:Date.now(),a:top})); }catch(e){}
+  }).catch(function(){ HL.boardState='fail'; });
+}
+function hlSocket(coins){
+  if(!HL.sock){
+    var w; try{ w=new WebSocket(HL.ws); }catch(e){ return; }
+    HL.sock=w; HL.subs={};
+    w.onopen=function(){ hlSubscribe(); };
+    w.onmessage=function(ev){
+      var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      if(m.channel==='trades') (m.data||[]).forEach(function(t){ if(+t.px*+t.sz>=2000) (t.users||[]).forEach(function(a){ hlAdd(a); }); });
+    };
+    w.onclose=function(){ if(HL.sock===w) HL.sock=null; };
+  }
+  HL.want=coins; hlSubscribe();
+}
+function hlSubscribe(){
+  var w=HL.sock; if(!w||w.readyState!==1) return;
+  (HL.want||[]).forEach(function(c){ if(!HL.subs[c]){ HL.subs[c]=1; w.send(JSON.stringify({method:'subscribe',subscription:{type:'trades',coin:c}})); } });
+}
+/* Mỗi nhịp hỏi một ví; giữ dưới giới hạn của sàn */
+function hlStep(){
+  if(document.hidden||Date.now()<HL.wait||HL.busy>=3||!hlPanels().length) return;
+  var a=HL.queue.shift(); if(!a) return;
+  HL.busy++;
+  fetch(HL.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'clearinghouseState',user:a})})
+  .then(function(r){ if(!r.ok){ if(r.status===429) HL.wait=Date.now()+30000; throw new Error('HTTP '+r.status); } return r.json(); })
+  .then(function(j){
+    var list=[];
+    (j.assetPositions||[]).forEach(function(x){
+      var q=x.position||{}, liq=+q.liquidationPx, sz=+q.szi;
+      if(liq>0&&sz) list.push([q.coin,sz>0,liq,Math.abs(+q.positionValue)]);
+    });
+    HL.err=''; HL.ver++;
+    if(list.length){ HL.pos[a]=list; HL.queue.push(a); }
+    else { delete HL.pos[a]; if(HL.queue.length<HL_MAX/2) HL.queue.push(a); else HL.addr.delete(a); }
+  }).catch(function(e){ HL.err=String(e.message||e); HL.queue.push(a); if(HL.wait<Date.now()) HL.wait=Date.now()+3000; })
+  .then(function(){ HL.busy--; });
+}
+var hlDrawn=-1;
+function hlTick(){
+  var ps=hlPanels();
+  if(!ps.length){ if(HL.sock){ HL.sock.close(); HL.sock=null; } return; }
+  hlSocket(ps.map(function(p){ return hlCoin(p.sym).c; }));
+  if(ps.some(function(p){ return p.cfg.liqmap.board; })) hlBoard();
+  if(HL.ver!==hlDrawn){ hlDrawn=HL.ver; wRepaint(); }
+}
+setInterval(hlStep,250); setInterval(hlTick,3000);
+/* Gom vị thế theo bậc giá cho một cặp */
+function hlRows(sym,mid){
+  var k=hlCoin(sym), step=mid*0.002, bins={}, max=0, n=0, lg=0, sh=0;
+  Object.keys(HL.pos).forEach(function(a){
+    HL.pos[a].forEach(function(q){
+      if(q[0]!==k.c) return;
+      var px=q[2]/k.div; if(Math.abs(px-mid)/mid>0.5) return;
+      if(q[1]?px>=mid:px<=mid) return;
+      var b=Math.round(px/step); bins[b]=(bins[b]||0)+q[3]; if(bins[b]>max) max=bins[b];
+      n++; if(q[1]) lg+=q[3]; else sh+=q[3];
+    });
+  });
+  return {step:step,max:max,n:n,long:lg,short:sh,rows:Object.keys(bins).map(function(b){ return [b*step,bins[b]]; }).sort(function(a,b){ return a[0]-b[0]; })};
 }
 function mcfg(p){ var d=defMacd(), c=p.cfg.macd; if(!c||typeof c!=='object') c=p.cfg.macd={}; for(var k in d) if(c[k]===undefined) c[k]=d[k]; return c; }
 function emaSeed(a,n){
@@ -2970,7 +3169,7 @@ function makeBandPrim(p){
     try{
       target.useMediaCoordinateSpace(function(scope){
         var ctx=scope.context; ctx.save();
-        try{ paintWalls(p,ctx); ctx.restore(); ctx.save(); paintBand(p,ctx); }finally{ ctx.restore(); }
+        try{ paintLiq(p,ctx); paintLiqMap(p,ctx); ctx.restore(); ctx.save(); paintWalls(p,ctx); ctx.restore(); ctx.save(); paintBand(p,ctx); }finally{ ctx.restore(); }
       });
     }catch(e){ p.bandFail=true; if(window.console&&console.error) console.error('band',e); }
   }};
@@ -3046,7 +3245,7 @@ function draw(p){
   var ovBand=!p.bandPrim||p.bandFail, ovDraw=!p.prim||p.primFail;
   if(ovBand||ovDraw){
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,plotH); ctx.clip();
-    if(ovBand){ paintWalls(p,ctx); paintBand(p,ctx); }
+    if(ovBand){ paintLiq(p,ctx); paintLiqMap(p,ctx); paintWalls(p,ctx); paintBand(p,ctx); }
     if(ovDraw) paintDrawings(p,ctx,plotW,plotH);
     ctx.restore();
   }
@@ -3539,6 +3738,10 @@ var IND=[
     desc:function(c){ return 'Nhanh '+c.macd.fast+' · Chậm '+c.macd.slow+' · Tín hiệu '+c.macd.signal; }},
   {k:'stoch',name:'Stochastic',tog:'stoch.on',pre:['stoch.'],on:function(c){return !!(c.stoch&&c.stoch.on);},
     desc:function(c){ return 'Stochastic Oscillator · %K '+c.stoch.k+' · làm mượt '+c.stoch.smooth+' · %D '+c.stoch.d; }},
+  {k:'liq',name:'Bản đồ thanh lý',tog:'liq.on',pre:['liq.'],on:function(c){return !!(c.liq&&c.liq.on);},
+    desc:function(c){ return 'Liquidation Heatmap (ước lượng) · '+c.liq.len+' nến · đòn bẩy 10x đến 100x'; }},
+  {k:'liqmap',name:'Cột thanh lý',tog:'liqmap.on',pre:['liqmap.'],on:function(c){return !!(c.liqmap&&c.liqmap.on);},
+    desc:function(c){ return 'Liquidation Map · '+(c.liqmap.src==='hl'?'Hyperliquid':'ước lượng')+' · đậm '+c.liqmap.op+'%'; }},
   {k:'vol',name:'Khối lượng',tog:'vol',pre:['vol','volUp','volDn'],on:function(c){return !!c.vol;},
     desc:function(c){ return 'Volume · màu tăng/giảm theo nến'; }},
   {k:'walls',name:'Tường mua/bán',pre:[],on:function(){return !!WC.on;},
