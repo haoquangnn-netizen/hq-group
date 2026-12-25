@@ -1067,6 +1067,8 @@ function createPanel(i){
   [20,50,80].forEach(function(v){ p.stK.createPriceLine({price:v,color:hexA(COL.muted,0.6),lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:false}); });
   p.stochMap=new Map();
   p.canCross=typeof p.main.setCrosshairPosition==='function';
+  /* thư viện ném 'Value is null' khi khung chưa có dữ liệu: bỏ qua lần đồng bộ đó */
+  if(p.canCross) [p.main,p.rsi,p.macd,p.stoch].forEach(function(ch){ var f=ch.setCrosshairPosition.bind(ch); ch.setCrosshairPosition=function(v,t,sr){ if(v===null||v===undefined) return; try{ f(v,t,sr); }catch(e){} }; });
 
   /* đồng bộ trục thời gian giữa giá và RSI */
   var lock=false, linked=[p.main,p.rsi,p.macd,p.stoch];
@@ -1491,6 +1493,10 @@ function paintLiqMap(p,ctx){
   var m=p.cfg.liqmap;
   if(!m||!m.on||!p.data.length||!wBase(p.sym)) return;
   var mid=p.data[p.data.length-1].close, hl=m.src==='hl', Q, rows, max=0;
+  if(hl&&!(hlRows(p.sym,mid).max>0)){
+    hl=false; ctx.save(); ctx.font='10px system-ui'; ctx.fillStyle=cssv('--muted');
+    ctx.fillText('Hyperliquid chưa có vị thế, đang hiện ước tính từ OI',8,p.mainBox.clientHeight-(p.main.timeScale().height()||26)-4); ctx.restore();
+  }
   if(hl){
     var H=hlRows(p.sym,mid); Q={step:H.step}; rows=H.rows; max=H.max;
     ctx.save(); ctx.font='10px Inter, system-ui, sans-serif'; ctx.fillStyle=cssv('--muted'); ctx.textBaseline='bottom';
@@ -3266,7 +3272,7 @@ function makeBandPrim(p){
     try{
       target.useMediaCoordinateSpace(function(scope){
         var ctx=scope.context; ctx.save();
-        try{ paintLiq(p,ctx); paintLiqMap(p,ctx); ctx.restore(); ctx.save(); paintWalls(p,ctx); ctx.restore(); ctx.save(); paintBand(p,ctx); }finally{ ctx.restore(); }
+        try{ try{ paintLiq(p,ctx); }catch(e){ console.warn(e); } paintLiqMap(p,ctx); ctx.restore(); ctx.save(); paintWalls(p,ctx); ctx.restore(); ctx.save(); paintBand(p,ctx); }finally{ ctx.restore(); }
       });
     }catch(e){ p.bandFail=true; if(window.console&&console.error) console.error('band',e); }
   }};
