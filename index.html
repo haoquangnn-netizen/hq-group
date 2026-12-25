@@ -587,7 +587,7 @@ var DEF_EMA=[
   {on:true,period:100,color:'#ff8a65'}
 ];
 function defPanel(tf,ema,sonic,vp){
-  return {tf:tf,sym:'',ctype:'candle',macd:defMacd(),stoch:defStoch(),liq:defLiq(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
+  return {tf:tf,sym:'',ctype:'candle',macd:defMacd(),stoch:defStoch(),liq:defLiq(),liqmap:defLiqMap(),vol:true,countdown:true,volUp:'#26a69a',volDn:'#ef5350',rsi:{on:true,period:14,color:'#b388ff',ma:true,maLen:14,maColor:'#ffd54f'},
     ema:DEF_EMA.map(function(e){return {on:ema,period:e.period,color:e.color};}),
     sonic:{on:sonic,trend:true,dragon:34,mid:89,slow:200,ultraOn:true,ultra:610,fill:true,cDragon:'#1e90ff',cMid:'#ff9800',cSlow:'#ff00ff',cUltra:'#ffffff',cFill:'#00ffff'},
     vp:defVp(!!vp)};
@@ -1510,23 +1510,29 @@ function paintLiqMap(p,ctx){
     rows=Object.keys(bins).map(function(k){ return [k*Q.step,bins[k]]; }).sort(function(x,y){ return x[0]-y[0]; });
   }
   if(!(max>0)) return;
-  var plotW=plotWidth(p), W=Math.min(plotW*0.7,Math.max(40,Math.min(500,+m.wpx||160))), a=Math.max(5,Math.min(100,+m.op||70))/100;
-  ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,p.mainBox.clientHeight); ctx.clip(); ctx.globalAlpha=a;
-  rows.forEach(function(r){
-    var y=toY(p,r[0]), y2=toY(p,r[0]+Q.step); if(y===null||y2===null) return;
-    var h=Math.max(1.5,Math.abs(y-y2)-0.5), len=W*r[1]/max;
-    ctx.fillStyle=r[0]>mid?'#ef5350':'#26a69a'; ctx.fillRect(plotW-len,y-h/2,len,h);
+  /* gom các bậc cách nhau dưới 0,4% thành một tường, chỉ giữ tường lớn */
+  var walls=[];
+  rows.slice().sort(function(x,y){ return y[1]-x[1]; }).forEach(function(r){
+    var short=r[0]>mid;
+    for(var i=0;i<walls.length;i++){ var w=walls[i]; if(w.short===short&&Math.abs(w.px-r[0])<=mid*0.004){ w.v+=r[1]; return; } }
+    walls.push({px:r[0],v:r[1],short:short});
   });
-  if(m.line){
-    /* đường cộng dồn tính từ giá hiện tại ra hai phía */
-    [rows.filter(function(r){return r[0]>mid;}),rows.filter(function(r){return r[0]<=mid;}).reverse()].forEach(function(side,i){
-      var total=side.reduce(function(t,r){return t+r[1];},0), sum=0, on=false;
-      if(!(total>0)) return;
-      ctx.beginPath();
-      side.forEach(function(r){ sum+=r[1]; var y=toY(p,r[0]); if(y===null) return; var x=plotW-W*sum/total; if(on) ctx.lineTo(x,y); else ctx.moveTo(x,y); on=true; });
-      ctx.strokeStyle=i?'#26a69a':'#ef5350'; ctx.lineWidth=1.5; ctx.stroke();
-    });
-  }
+  var big=0; walls.sort(function(x,y){ return y.v-x.v; }); big=walls[0].v;
+  var n={true:0,false:0};
+  walls=walls.filter(function(w){ return w.v>=big*0.05&&++n[w.short]<=3; });
+  var plotW=plotWidth(p), W=Math.min(plotW*0.6,Math.max(40,Math.min(500,+m.wpx||160))), a=Math.max(10,Math.min(100,+m.op||70))/100;
+  var x0=p.main.timeScale().logicalToCoordinate(p.data.length+3); if(x0===null||x0>plotW-W-90) x0=plotW-W-90;
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,plotW,p.mainBox.clientHeight); ctx.clip();
+  ctx.font='11px Inter, system-ui, sans-serif'; ctx.textBaseline='middle'; ctx.textAlign='right';
+  walls.forEach(function(w){
+    var y=toY(p,w.px); if(y===null) return;
+    var len=Math.max(10,W*w.v/big), x=plotW-len, col=w.short?'#ef5f45':'#26a678', text=(w.short?'Short ':'Long ')+wShort(w.v);
+    var tw=ctx.measureText(text).width;
+    ctx.globalAlpha=Math.min(1,a+0.2); ctx.fillStyle=col;
+    ctx.fillRect(x,y-2,len,4);
+    ctx.fillText(text,x-6,y);
+    var end=x-12-tw; if(end>x0){ ctx.globalAlpha=a*0.6; ctx.fillRect(x0,y,end-x0,1); }
+  });
   ctx.restore();
 }
 /* ---------- Hyperliquid: vị thế thật của các ví đã gom được ----------
